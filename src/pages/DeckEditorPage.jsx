@@ -9,10 +9,12 @@ import {
   addCard,
   deleteCard,
   getDeck,
+  getSrsMap,
   listCards,
   renameDeck,
   updateCard,
 } from '../storage/decks.js'
+import { formatDueLabel } from '../utils/format.js'
 
 const EMPTY_CHOICES = ['', '', '', '']
 
@@ -21,6 +23,8 @@ export function DeckEditorPage() {
   const navigate = useNavigate()
   const [deck, setDeck] = useState(null)
   const [cards, setCards] = useState([])
+  const [srsMap, setSrsMap] = useState({})
+  const [search, setSearch] = useState('')
   const [cardType, setCardType] = useState(CARD_TYPES.FLASHCARD)
   const [front, setFront] = useState('')
   const [back, setBack] = useState('')
@@ -41,10 +45,13 @@ export function DeckEditorPage() {
         setError('Deck not found')
         setDeck(null)
         setCards([])
+        setSrsMap({})
         return
       }
       setDeck(d)
-      setCards(await listCards(deckId))
+      const list = await listCards(deckId)
+      setCards(list)
+      setSrsMap(await getSrsMap(list.map((c) => c.id)))
     } catch (err) {
       setError(err.message || 'Failed to load deck')
     } finally {
@@ -61,6 +68,22 @@ export function DeckEditorPage() {
     cards.forEach((c) => (c.tags || []).forEach((t) => set.add(t)))
     return [...set].sort()
   }, [cards])
+
+  const filteredCards = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return cards
+    return cards.filter((card) => {
+      const hay = [
+        card.front,
+        card.back,
+        ...(card.tags || []),
+        ...(card.choices || []),
+      ]
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [cards, search])
 
   async function handleRename(nextName) {
     const updated = await renameDeck(deckId, nextName)
@@ -184,13 +207,31 @@ export function DeckEditorPage() {
         </div>
       </div>
 
+      {cards.length > 0 && (
+        <div className="field">
+          <label htmlFor="card-search">Search cards</label>
+          <input
+            id="card-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by front, back, or tag…"
+          />
+          {search.trim() && (
+            <p className="field-hint">
+              Showing {filteredCards.length} of {cards.length}
+            </p>
+          )}
+        </div>
+      )}
+
       <ul className="card-list">
-        {cards.map((card) => (
+        {filteredCards.map((card) => (
           <li key={card.id} className="card-item">
             <div className="card-item-main">
               <div className="card-item-text">
                 <div className="tag-row" style={{ marginBottom: '0.35rem' }}>
                   <span className="tag">{isMcq(card) ? 'MCQ' : 'Flashcard'}</span>
+                  <span className="tag">{formatDueLabel(srsMap[card.id]?.dueAt)}</span>
                 </div>
                 <h3>{card.front}</h3>
                 {isMcq(card) ? (
@@ -237,6 +278,10 @@ export function DeckEditorPage() {
           </li>
         ))}
       </ul>
+
+      {cards.length > 0 && filteredCards.length === 0 && (
+        <p className="muted">No cards match “{search.trim()}”.</p>
+      )}
 
       {cards.length === 0 && (
         <div className="panel empty">

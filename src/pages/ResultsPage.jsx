@@ -1,61 +1,94 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
-import { summarizeSession, toSessionRecord } from '../core/sessionEngine.js'
-import { applySessionRatings, getDeck } from '../storage/decks.js'
-import { saveSession } from '../storage/sessions.js'
+import { getDeck, listCards } from '../storage/decks.js'
+import { getLatestSession, getSession } from '../storage/sessions.js'
 import { formatDuration } from '../utils/format.js'
 
-const appliedSessionKeys = new Set()
+function buildViewModel(record, cardsById) {
+  if (!record) return null
+  const weakCardIds = record.weakCardIds || []
+  const weakCards = weakCardIds.map((id) => cardsById[id]).filter(Boolean)
+  return {
+    total: record.total || 0,
+    gotIt: record.gotIt || 0,
+    struggled: record.struggled || 0,
+    skipped: record.skipped || 0,
+    timedOut: record.timedOut || 0,
+    avgMs: record.avgMs || 0,
+    weakCards,
+    weakCardIds,
+    endedEarly: Boolean(record.endedEarly),
+  }
+}
 
 export function ResultsPage() {
   const { deckId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
   const [deck, setDeck] = useState(null)
-  const [saved, setSaved] = useState(false)
-  const session = location.state?.session
-  const cards = location.state?.cards || []
-
-  const cardsById = useMemo(
-    () => Object.fromEntries(cards.map((c) => [c.id, c])),
-    [cards],
-  )
-
-  const summary = useMemo(() => {
-    if (!session) return null
-    return summarizeSession(session, cardsById)
-  }, [session, cardsById])
+  const [summary, setSummary] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    getDeck(deckId).then(setDeck)
-  }, [deckId])
-
-  useEffect(() => {
-    if (!session || !summary || saved) return undefined
-    const key = `${deckId}:${session.startedAt}:${(session.results || []).length}:${session.endedEarly ? 'early' : 'full'}`
-    if (appliedSessionKeys.has(key)) {
-      setSaved(true)
-      return undefined
-    }
     let cancelled = false
     ;(async () => {
-      await applySessionRatings(session.results || [])
-      if (summary.total > 0) {
-        await saveSession(toSessionRecord(deckId, summary))
+      setLoading(true)
+      setError('')
+      try {
+        const d = await getDeck(deckId)
+        if (cancelled) return
+        setDeck(d)
+
+        const hasNavState = Boolean(location.state) && 'sessionId' in location.state
+        const sessionId = location.state?.sessionId
+
+        let record = null
+        if (hasNavState) {
+          if (!sessionId) {
+            if (!cancelled) {
+              setSummary(null)
+              setError('No cards were rated in that session.')
+            }
+            return
+          }
+          record = await getSession(sessionId)
+        } else {
+          record = await getLatestSession(deckId)
+        }
+
+        if (!record || record.deckId !== deckId) {
+          if (!cancelled) {
+            setSummary(null)
+            setError('No session results to show.')
+          }
+          return
+        }
+
+        const cards = await listCards(deckId)
+        const cardsById = Object.fromEntries(cards.map((c) => [c.id, c]))
+        if (!cancelled) setSummary(buildViewModel(record, cardsById))
+      } catch (err) {
+        if (!cancelled) {
+          setError(err?.message || 'Failed to load results')
+          setSummary(null)
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      appliedSessionKeys.add(key)
-      if (!cancelled) setSaved(true)
     })()
     return () => {
       cancelled = true
     }
-  }, [session, summary, saved, deckId])
+  }, [deckId, location.state])
 
-  if (!session || !summary) {
+  if (loading) return <p className="muted">Loading results…</p>
+
+  if (!summary) {
     return (
       <div className="stack">
-        <div className="banner error">No session results to show.</div>
+        <div className="banner error">{error || 'No session results to show.'}</div>
         <Link className="btn" to={deckId ? `/study/${deckId}` : '/'}>
           Start a study session
         </Link>
@@ -96,7 +129,7 @@ export function ResultsPage() {
       <p className="meta">
         Skipped {summary.skipped}
         {summary.timedOut > 0 ? ` · Timed out ${summary.timedOut}` : ''}
-        {saved ? ' · Schedule & history saved' : ' · Saving…'}
+        {' · Schedule & history saved'}
       </p>
 
       <section className="panel stack">

@@ -1,16 +1,34 @@
-# React + Vite
+# JiaRecallr
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Local-first flashcard and multiple-choice study app. Decks, cards, and spaced-repetition schedules stay in your browser (IndexedDB). There is no account and no in-app LLM — you copy a prompt out and paste JSON back.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Decks & cards** — flashcards and 4-choice MCQs, tags, rename/edit/delete
+- **Notes → cards** — paste or import `.txt` / `.md` / `.docx` / `.pdf`, pick coverage and answer style (**Explain** vs **Name it**), copy the prompt to your LLM, parse the reply, edit drafts, save
+- **Study** — Pressure (countdown) or Pacing; flip flashcards (flip back after reveal); MCQ auto-rates Got it / Struggled
+- **SRS** — SM-2 scheduling from Got it / Struggled / Skip
+- **Stats** — session history per deck; clear history or reset SRS separately
+- **Backup** — export/import deck JSON (cards + SRS) from Home
+- **Installable** — PWA app shell so you can reopen and study offline after the first load
 
-## React Compiler
+## Develop
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev
+```
 
-## Expanding the Oxlint configuration
+```bash
+npm test        # core unit tests
+npm run build   # production build + service worker
+npm run preview
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Data
+
+Everything is stored locally in IndexedDB (`jiarecallr`). Export decks if you clear site data or switch browsers. Deleting a deck removes its cards, SRS rows, and session history.
+
+## Android later
+
+Domain logic lives in `src/core` and storage adapters in `src/storage` so a native UI can reuse them without Capacitor-wrapping the web shell first.

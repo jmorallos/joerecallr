@@ -28,6 +28,16 @@ export async function listSessionsByDeck(deckId, limit = 20) {
     .slice(0, limit)
 }
 
+export async function getSession(sessionId) {
+  if (!sessionId) return null
+  return db.sessions.get(sessionId)
+}
+
+export async function getLatestSession(deckId) {
+  const rows = await listSessionsByDeck(deckId, 1)
+  return rows[0] || null
+}
+
 export async function clearSessionsForDeck(deckId) {
   await db.sessions.where('deckId').equals(deckId).delete()
 }

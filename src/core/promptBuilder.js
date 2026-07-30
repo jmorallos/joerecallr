@@ -9,6 +9,14 @@ export const COVERAGE_MODES = {
   THOROUGH: 'thorough',
 }
 
+/**
+ * How answers should be written — explanation vs short named recall.
+ */
+export const ANSWER_STYLES = {
+  EXPLAIN: 'explain',
+  NAME: 'name',
+}
+
 const COVERAGE_COPY = {
   [COVERAGE_MODES.AUTO]:
     'Decide how many cards the notes support. Cover every distinct idea worth recalling — no padding, no artificial cap.',
@@ -18,6 +26,20 @@ const COVERAGE_COPY = {
     'Generate a solid study set (roughly 15–30) covering main ideas and useful details.',
   [COVERAGE_MODES.THOROUGH]:
     'Generate a comprehensive set (roughly 30–60+) covering nuances, comparisons, and edge cases when the notes support them.',
+}
+
+const ANSWER_STYLE_COPY = {
+  [ANSWER_STYLES.EXPLAIN]:
+    'Answer style: Explain. Prefer “what / why / how” questions that test understanding. Keep answers clear and concise (1–3 sentences), not essays.',
+  [ANSWER_STYLES.NAME]:
+    'Answer style: Name it. Prefer cues that ask for a specific term, name, date, symbol, or short phrase. The answer (back) must be that named item only — a word or short phrase, not an explanation. Example front: “Process that converts glucose to pyruvate in the cytoplasm”; back: “Glycolysis”. Avoid “What is X?” definition cards.',
+}
+
+const MCQ_ANSWER_STYLE_COPY = {
+  [ANSWER_STYLES.EXPLAIN]:
+    'Answer style: Explain. Prefer questions that test understanding (what / why / how). Correct choices may be a short phrase or sentence.',
+  [ANSWER_STYLES.NAME]:
+    'Answer style: Name it. Prefer questions whose correct answer is a specific term, name, date, symbol, or short phrase. Keep every choice short (a named item), not a long explanation. Avoid “What is X?” definition stems when a naming cue works better.',
 }
 
 /**
@@ -35,18 +57,26 @@ export function suggestCountFromNotes(notes) {
   return { min: 35, max: 80 }
 }
 
+function resolveAnswerStyle(options = {}) {
+  return options.answerStyle === ANSWER_STYLES.NAME
+    ? ANSWER_STYLES.NAME
+    : ANSWER_STYLES.EXPLAIN
+}
+
 /**
  * Builds a copy-paste prompt for an external LLM to generate flashcards from notes.
  */
 export function buildFlashcardPrompt(notes, options = {}) {
   const topic = options.topic?.trim()
   const mode = options.coverage || COVERAGE_MODES.AUTO
+  const answerStyle = resolveAnswerStyle(options)
   const tagHint = options.suggestedTags?.length
     ? options.suggestedTags.join(', ')
     : topic || 'general'
 
   const topicLine = topic ? `Topic focus: ${topic}\n` : ''
   let coverageLine = COVERAGE_COPY[mode] || COVERAGE_COPY[COVERAGE_MODES.AUTO]
+  const styleLine = ANSWER_STYLE_COPY[answerStyle]
 
   if (mode === COVERAGE_MODES.AUTO) {
     const { min, max } = suggestCountFromNotes(notes)
@@ -63,7 +93,7 @@ export function buildFlashcardPrompt(notes, options = {}) {
 
 ${topicLine}${coverageLine}
 
-Prefer clear, short questions and precise answers that test understanding (not trivia).
+${styleLine}
 
 Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
 {"front":"question","back":"answer","tags":["${tagHint}"]}
@@ -80,12 +110,14 @@ ${String(notes).trim()}
 export function buildMcqPrompt(notes, options = {}) {
   const topic = options.topic?.trim()
   const mode = options.coverage || COVERAGE_MODES.AUTO
+  const answerStyle = resolveAnswerStyle(options)
   const tagHint = options.suggestedTags?.length
     ? options.suggestedTags.join(', ')
     : topic || 'general'
 
   const topicLine = topic ? `Topic focus: ${topic}\n` : ''
   let coverageLine = COVERAGE_COPY[mode] || COVERAGE_COPY[COVERAGE_MODES.AUTO]
+  const styleLine = MCQ_ANSWER_STYLE_COPY[answerStyle]
 
   if (mode === COVERAGE_MODES.AUTO) {
     const { min, max } = suggestCountFromNotes(notes)
@@ -101,9 +133,9 @@ export function buildMcqPrompt(notes, options = {}) {
 
 ${topicLine}${coverageLine}
 
-Each question must have exactly 4 choices: 1 correct answer and 3 plausible distractors. Do not mark the correct answer with letters in the choice text. Set correctIndex to the 0-based index of the correct choice.
+${styleLine}
 
-Prefer questions that test understanding (not trivia).
+Each question must have exactly 4 choices: 1 correct answer and 3 plausible distractors. Do not mark the correct answer with letters in the choice text. Set correctIndex to the 0-based index of the correct choice.
 
 Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
 {"front":"question","choices":["choice A","choice B","choice C","choice D"],"correctIndex":0,"tags":["${tagHint}"]}

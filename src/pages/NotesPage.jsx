@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
+  ANSWER_STYLES,
   buildFlashcardPrompt,
   buildMcqPrompt,
   COVERAGE_MODES,
@@ -25,6 +26,7 @@ export function NotesPage() {
   const [notes, setNotes] = useState('')
   const [topic, setTopic] = useState('')
   const [format, setFormat] = useState('flashcard')
+  const [answerStyle, setAnswerStyle] = useState(ANSWER_STYLES.EXPLAIN)
   const [coverage, setCoverage] = useState(COVERAGE_MODES.AUTO)
   const [response, setResponse] = useState('')
   const [drafts, setDrafts] = useState([])
@@ -55,11 +57,11 @@ export function NotesPage() {
 
   const prompt = useMemo(() => {
     if (!notes.trim()) return ''
-    const opts = { topic, coverage }
+    const opts = { topic, coverage, answerStyle }
     return format === 'mcq'
       ? buildMcqPrompt(notes, opts)
       : buildFlashcardPrompt(notes, opts)
-  }, [notes, topic, coverage, format])
+  }, [notes, topic, coverage, answerStyle, format])
 
   async function copyPrompt() {
     if (!prompt) return
@@ -97,6 +99,40 @@ export function NotesPage() {
     setMessage(cards.length ? `Parsed ${cards.length} cards.` : '')
   }
 
+  function updateDraft(index, patch) {
+    setDrafts((prev) =>
+      prev.map((card, i) => {
+        if (i !== index) return card
+        const next = { ...card, ...patch }
+        if (next.type === CARD_TYPES.MCQ && Array.isArray(next.choices)) {
+          const idx = Number(next.correctIndex) || 0
+          next.back = next.choices[idx] || next.back
+        }
+        return next
+      }),
+    )
+  }
+
+  function updateDraftChoice(index, choiceIndex, value) {
+    setDrafts((prev) =>
+      prev.map((card, i) => {
+        if (i !== index || card.type !== CARD_TYPES.MCQ) return card
+        const choices = [...(card.choices || [])]
+        choices[choiceIndex] = value
+        const correctIndex = Number(card.correctIndex) || 0
+        return {
+          ...card,
+          choices,
+          back: choices[correctIndex] || card.back,
+        }
+      }),
+    )
+  }
+
+  function removeDraft(index) {
+    setDrafts((prev) => prev.filter((_, i) => i !== index))
+  }
+
   async function ensureDeckId() {
     if (targetDeckId) return targetDeckId
     const name = newDeckName.trim() || topic.trim() || 'Notes deck'
@@ -107,10 +143,14 @@ export function NotesPage() {
   }
 
   async function saveDrafts() {
-    if (!drafts.length) return
+    const usable = drafts.filter((c) => String(c.front || '').trim())
+    if (!usable.length) {
+      setMessage('Add at least one card with a front/question before saving.')
+      return
+    }
     const deckId = await ensureDeckId()
-    await addCardsBulk(deckId, drafts)
-    setMessage(`Saved ${drafts.length} cards.`)
+    await addCardsBulk(deckId, usable)
+    setMessage(`Saved ${usable.length} cards.`)
     navigate(`/decks/${deckId}`)
   }
 
@@ -158,6 +198,41 @@ export function NotesPage() {
               Multiple choice
             </button>
           </div>
+        </div>
+
+        <div className="field">
+          <span className="field-label" id="answer-style-label">
+            Answer style
+          </span>
+          <div
+            className="choice-grid"
+            role="radiogroup"
+            aria-labelledby="answer-style-label"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={answerStyle === ANSWER_STYLES.EXPLAIN}
+              className={`choice-chip${answerStyle === ANSWER_STYLES.EXPLAIN ? ' active' : ''}`}
+              onClick={() => setAnswerStyle(ANSWER_STYLES.EXPLAIN)}
+            >
+              Explain
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={answerStyle === ANSWER_STYLES.NAME}
+              className={`choice-chip${answerStyle === ANSWER_STYLES.NAME ? ' active' : ''}`}
+              onClick={() => setAnswerStyle(ANSWER_STYLES.NAME)}
+            >
+              Name it
+            </button>
+          </div>
+          <p className="field-hint">
+            {answerStyle === ANSWER_STYLES.NAME
+              ? 'Short answers: terms, names, dates, formulas — not explanations.'
+              : 'Understanding prompts: what / why / how with concise explanations.'}
+          </p>
         </div>
 
         <div className="field">
@@ -322,44 +397,91 @@ export function NotesPage() {
 
           <div className="draft-preview-header">
             <h3 className="draft-preview-title">Preview</h3>
-            <p className="field-hint">Optional — expand a card to check it.</p>
+            <p className="field-hint">Expand to edit or remove a card before saving.</p>
           </div>
           <ul className="card-list draft-preview-list">
             {drafts.map((card, i) => (
-              <li key={`${card.front}-${i}`} className="card-item draft-preview-item">
+              <li key={`draft-${i}`} className="card-item draft-preview-item">
                 <details>
                   <summary className="draft-preview-summary">
                     <span className="tag">
                       {card.type === CARD_TYPES.MCQ ? 'MCQ' : 'Flashcard'}
                     </span>
-                    <span className="draft-preview-front">{card.front}</span>
+                    <span className="draft-preview-front">
+                      {card.front || '(empty front)'}
+                    </span>
                   </summary>
-                  <div className="draft-preview-body">
+                  <div className="draft-preview-body stack" style={{ gap: '0.55rem' }}>
+                    <div className="field">
+                      <label htmlFor={`draft-front-${i}`}>
+                        {card.type === CARD_TYPES.MCQ ? 'Question' : 'Front'}
+                      </label>
+                      <textarea
+                        id={`draft-front-${i}`}
+                        value={card.front || ''}
+                        onChange={(e) => updateDraft(i, { front: e.target.value })}
+                        style={{ minHeight: 72, maxHeight: '16vh' }}
+                      />
+                    </div>
                     {card.type === CARD_TYPES.MCQ ? (
-                      <ol className="mcq-preview-list">
+                      <div className="stack" style={{ gap: '0.45rem' }}>
                         {(card.choices || []).map((choice, ci) => (
-                          <li
-                            key={`${choice}-${ci}`}
-                            className={
-                              ci === card.correctIndex ? 'mcq-preview-correct' : undefined
-                            }
-                          >
-                            {choice}
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p>{card.back}</p>
-                    )}
-                    {(card.tags || []).length > 0 && (
-                      <div className="tag-row" style={{ marginTop: '0.55rem' }}>
-                        {card.tags.map((t) => (
-                          <span key={t} className="tag">
-                            {t}
-                          </span>
+                          <div className="field" key={`draft-${i}-c-${ci}`}>
+                            <label htmlFor={`draft-choice-${i}-${ci}`}>
+                              Choice {String.fromCharCode(65 + ci)}
+                              {card.correctIndex === ci ? ' (correct)' : ''}
+                            </label>
+                            <div className="mcq-edit-row">
+                              <input
+                                id={`draft-choice-${i}-${ci}`}
+                                value={choice}
+                                onChange={(e) => updateDraftChoice(i, ci, e.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className={`choice-chip${card.correctIndex === ci ? ' active' : ''}`}
+                                onClick={() => updateDraft(i, { correctIndex: ci })}
+                                aria-label={`Mark choice ${String.fromCharCode(65 + ci)} as correct`}
+                              >
+                                ✓
+                              </button>
+                            </div>
+                          </div>
                         ))}
                       </div>
+                    ) : (
+                      <div className="field">
+                        <label htmlFor={`draft-back-${i}`}>Back</label>
+                        <textarea
+                          id={`draft-back-${i}`}
+                          value={card.back || ''}
+                          onChange={(e) => updateDraft(i, { back: e.target.value })}
+                          style={{ minHeight: 72, maxHeight: '16vh' }}
+                        />
+                      </div>
                     )}
+                    <div className="field">
+                      <label htmlFor={`draft-tags-${i}`}>Tags (comma-separated)</label>
+                      <input
+                        id={`draft-tags-${i}`}
+                        value={(card.tags || []).join(', ')}
+                        onChange={(e) =>
+                          updateDraft(i, {
+                            tags: e.target.value
+                              .split(',')
+                              .map((t) => t.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() => removeDraft(i)}
+                    >
+                      Remove card
+                    </button>
                   </div>
                 </details>
               </li>

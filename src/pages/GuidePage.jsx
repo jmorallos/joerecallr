@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom'
 const STEPS = [
   {
     title: 'Create a deck',
-    body: 'On Decks, name a new deck and open it. You can rename or delete decks anytime. Everything saves in this browser (no account).',
+    body: 'On Decks, name a new deck and open it. You can rename, export JSON, or delete decks anytime. Import a backup from Home. Everything saves in this browser (no account).',
   },
   {
     title: 'Add cards (manual or from notes)',
-    body: 'On Notes, paste or import a .txt / .md / .docx / .pdf, pick Flashcards or Multiple choice and coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
+    body: 'On Notes, paste or import a .txt / .md / .docx / .pdf, pick Flashcards or Multiple choice, Answer style (Explain vs Name it), and coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
   },
   {
     title: 'Tip for AI replies',

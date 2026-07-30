@@ -39,12 +39,13 @@ export async function renameDeck(deckId, name) {
 export async function deleteDeck(deckId) {
   const cards = await db.cards.where('deckId').equals(deckId).toArray()
   const cardIds = cards.map((c) => c.id)
-  await db.transaction('rw', db.decks, db.cards, db.srs, async () => {
+  await db.transaction('rw', db.decks, db.cards, db.srs, db.sessions, async () => {
     await db.decks.delete(deckId)
     await db.cards.where('deckId').equals(deckId).delete()
     if (cardIds.length) {
       await db.srs.bulkDelete(cardIds)
     }
+    await db.sessions.where('deckId').equals(deckId).delete()
   })
 }
 

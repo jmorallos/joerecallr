@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import { RATINGS, STUDY_MODES } from './models.js'
+import {
+  createCardResult,
+  createSession,
+  recordCardResult,
+  summarizeSession,
+  toSessionRecord,
+  aggregateSessionStats,
+} from './sessionEngine.js'
+
+describe('createSession', () => {
+  it('builds cardIds from cards', () => {
+    const cards = [{ id: '1' }, { id: '2' }, { id: '3' }]
+    const session = createSession({
+      cards,
+      mode: STUDY_MODES.PACING,
+      shuffle: false,
+    })
+    expect(session.cardIds).toEqual(['1', '2', '3'])
+    expect(session.results).toEqual([])
+    expect(session.mode).toBe(STUDY_MODES.PACING)
+  })
+
+  it('filters by tag', () => {
+    const cards = [
+      { id: '1', tags: ['bio'] },
+      { id: '2', tags: ['chem'] },
+    ]
+    const session = createSession({
+      cards,
+      tagFilter: 'bio',
+      shuffle: false,
+    })
+    expect(session.cardIds).toEqual(['1'])
+  })
+})
+
+describe('summarizeSession / toSessionRecord', () => {
+  it('counts ratings and weak cards', () => {
+    let session = createSession({
+      cards: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      shuffle: false,
+    })
+    session = recordCardResult(
+      session,
+      createCardResult({ cardId: 'a', rating: RATINGS.GOT_IT, elapsedMs: 1000 }),
+    )
+    session = recordCardResult(
+      session,
+      createCardResult({
+        cardId: 'b',
+        rating: RATINGS.STRUGGLED,
+        elapsedMs: 2000,
+        timedOut: true,
+      }),
+    )
+    session = recordCardResult(
+      session,
+      createCardResult({ cardId: 'c', rating: RATINGS.SKIP, elapsedMs: 500 }),
+    )
+
+    const cardsById = {
+      a: { id: 'a', front: 'A', back: '1' },
+      b: { id: 'b', front: 'B', back: '2' },
+      c: { id: 'c', front: 'C', back: '3' },
+    }
+    const summary = summarizeSession(session, cardsById)
+    expect(summary.total).toBe(3)
+    expect(summary.gotIt).toBe(1)
+    expect(summary.struggled).toBe(1)
+    expect(summary.skipped).toBe(1)
+    expect(summary.timedOut).toBe(1)
+    expect(summary.weakCardIds).toEqual(['b'])
+    expect(summary.avgMs).toBe(1167)
+
+    const record = toSessionRecord('deck1', summary)
+    expect(record.deckId).toBe('deck1')
+    expect(record.gotIt).toBe(1)
+    expect(record.weakCardIds).toEqual(['b'])
+  })
+})
+
+describe('aggregateSessionStats', () => {
+  it('aggregates history rows', () => {
+    const stats = aggregateSessionStats([
+      { total: 10, gotIt: 7, struggled: 2, skipped: 1, timedOut: 0, avgMs: 1000, finishedAt: 100 },
+      { total: 5, gotIt: 3, struggled: 2, skipped: 0, timedOut: 1, avgMs: 2000, finishedAt: 200 },
+    ])
+    expect(stats.sessionCount).toBe(2)
+    expect(stats.cardsReviewed).toBe(15)
+    expect(stats.gotIt).toBe(10)
+    expect(stats.gotItPercent).toBe(67)
+    expect(stats.lastStudiedAt).toBe(200)
+  })
+})

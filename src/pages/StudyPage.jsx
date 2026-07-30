@@ -14,9 +14,12 @@ import {
   DEFAULT_PRESSURE_SECONDS,
   ratingFromTimeout,
   recordCardResult,
+  summarizeSession,
+  toSessionRecord,
 } from '../core/sessionEngine.js'
 import { filterDueCards } from '../core/sm2.js'
-import { getDeck, getSrsMap, listCards } from '../storage/decks.js'
+import { applySessionRatings, getDeck, getSrsMap, listCards } from '../storage/decks.js'
+import { saveSession } from '../storage/sessions.js'
 
 export function StudyPage() {
   const { deckId } = useParams()
@@ -161,14 +164,7 @@ export function StudyPage() {
     if (!sess) return
     setEndConfirmOpen(false)
     lockedRef.current = true
-    endSessionCleanly()
-    navigate(`/results/${deckId}`, {
-      state: {
-        session: { ...sess, endedEarly: true },
-        cards: queue,
-      },
-      replace: true,
-    })
+    finishSessionAndGo({ ...sess, endedEarly: true }, queue)
   }
 
   function restartSession() {
@@ -183,6 +179,27 @@ export function StudyPage() {
     }
     lockedRef.current = false
     startWithCards(cfg.pool, cfg.studyMode, cfg.seconds)
+  }
+
+  async function finishSessionAndGo(sess, queue) {
+    const cardsById = Object.fromEntries((queue || []).map((c) => [c.id, c]))
+    const summary = summarizeSession(sess, cardsById)
+    try {
+      await applySessionRatings(sess.results || [])
+      let sessionId = null
+      if (summary.total > 0) {
+        const record = await saveSession(toSessionRecord(deckId, summary))
+        sessionId = record.id
+      }
+      endSessionCleanly()
+      navigate(`/results/${deckId}`, {
+        state: { sessionId },
+        replace: true,
+      })
+    } catch (err) {
+      lockedRef.current = false
+      setError(err?.message || 'Could not save session results.')
+    }
   }
 
   function beginStudy() {
@@ -222,11 +239,7 @@ export function StudyPage() {
     const nextIndex = idx + 1
 
     if (nextIndex >= nextSession.cardIds.length) {
-      endSessionCleanly()
-      navigate(`/results/${deckId}`, {
-        state: { session: nextSession, cards: queue },
-        replace: true,
-      })
+      finishSessionAndGo(nextSession, queue)
       return
     }
 
