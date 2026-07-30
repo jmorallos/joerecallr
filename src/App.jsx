@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-rou
 import { Layout } from './components/Layout.jsx'
 import { StudyUiProvider } from './context/StudyUiContext.jsx'
 import { DeckEditorPage } from './pages/DeckEditorPage.jsx'
+import { DeckStatsPage } from './pages/DeckStatsPage.jsx'
 import { GuidePage } from './pages/GuidePage.jsx'
 import { HomePage } from './pages/HomePage.jsx'
 import { NotesPage } from './pages/NotesPage.jsx'
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
       { path: 'notes', element: <NotesPage /> },
       { path: 'guide', element: <GuidePage /> },
       { path: 'decks/:deckId', element: <DeckEditorPage /> },
+      { path: 'decks/:deckId/stats', element: <DeckStatsPage /> },
       { path: 'study/:deckId', element: <StudyPage /> },
       { path: 'results/:deckId', element: <ResultsPage /> },
       { path: '*', element: <Navigate to="/" replace /> },

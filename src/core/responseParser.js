@@ -1,4 +1,4 @@
-import { normalizeTags } from './models.js'
+import { CARD_TYPES, normalizeChoices, normalizeTags } from './models.js'
 
 /**
  * Parse LLM paste into draft cards: { front, back, tags[] }
@@ -36,6 +36,7 @@ export function parseFlashcardResponse(text) {
       continue
     }
     normalized.push({
+      type: CARD_TYPES.FLASHCARD,
       front,
       back,
       tags: normalizeTags(item.tags ?? item.tag ?? []),
@@ -47,6 +48,93 @@ export function parseFlashcardResponse(text) {
   }
 
   return { cards: normalized, errors }
+}
+
+/**
+ * Parse LLM paste into MCQ drafts:
+ * { type, front, choices[], correctIndex, back, tags[] }
+ */
+export function parseMcqResponse(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return { cards: [], errors: ['Paste is empty.'] }
+
+  const errors = []
+  let cards =
+    tryParseJson(raw) ||
+    tryParseJsonFromFence(raw) ||
+    tryParseJsonArraySlice(raw) ||
+    tryParseJsonLines(raw)
+
+  if (!cards || cards.length === 0) {
+    return {
+      cards: [],
+      errors: [
+        'Could not parse MCQs. Paste a JSON array with front, choices, and correctIndex.',
+      ],
+    }
+  }
+
+  const normalized = []
+  for (const item of cards) {
+    const front = String(item.front ?? item.question ?? item.stem ?? item.q ?? '').trim()
+    let choices = normalizeChoices(item.choices ?? item.options ?? item.answers ?? [])
+    let correctIndex = item.correctIndex ?? item.answerIndex ?? item.correct
+
+    if (typeof correctIndex === 'string' && !/^\d+$/.test(correctIndex.trim())) {
+      const matchIdx = choices.findIndex(
+        (c) => c.toLowerCase() === correctIndex.trim().toLowerCase(),
+      )
+      correctIndex = matchIdx
+    } else if (typeof correctIndex === 'string' && /^[A-Da-d]$/.test(correctIndex.trim())) {
+      correctIndex = correctIndex.trim().toUpperCase().charCodeAt(0) - 65
+    } else {
+      correctIndex = Number(correctIndex)
+    }
+
+    // correctAnswer / answer string fallback
+    const answerText = String(
+      item.correctAnswer ?? item.answer ?? item.back ?? '',
+    ).trim()
+    if ((!Number.isFinite(correctIndex) || correctIndex < 0) && answerText) {
+      const byText = choices.findIndex(
+        (c) => c.toLowerCase() === answerText.toLowerCase(),
+      )
+      if (byText >= 0) correctIndex = byText
+      else if (choices.length) {
+        choices = [...choices, answerText].slice(0, 6)
+        correctIndex = choices.length - 1
+      }
+    }
+
+    if (!front || choices.length < 2) {
+      errors.push(`Skipped incomplete MCQ: "${front || '(empty)'}"`)
+      continue
+    }
+    if (!Number.isFinite(correctIndex) || correctIndex < 0 || correctIndex >= choices.length) {
+      errors.push(`Skipped MCQ with invalid correctIndex: "${front}"`)
+      continue
+    }
+
+    // Pad to at least 2; prefer 4 when LLM sent fewer but we keep as-is if 2–6
+    normalized.push({
+      type: CARD_TYPES.MCQ,
+      front,
+      choices,
+      correctIndex,
+      back: choices[correctIndex],
+      tags: normalizeTags(item.tags ?? item.tag ?? []),
+    })
+  }
+
+  if (normalized.length === 0) {
+    return { cards: [], errors: errors.length ? errors : ['No valid MCQs found.'] }
+  }
+
+  return { cards: normalized, errors }
+}
+
+export function parseStudyResponse(text, format = 'flashcard') {
+  return format === 'mcq' ? parseMcqResponse(text) : parseFlashcardResponse(text)
 }
 
 function sanitizeJsonText(raw) {

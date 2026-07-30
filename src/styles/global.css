@@ -249,6 +249,138 @@ a:hover {
   color: var(--accent);
 }
 
+.mcq-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mcq-prompt-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.1rem 1.2rem;
+  text-align: center;
+}
+
+.mcq-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mcq-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  width: 100%;
+  text-align: left;
+  min-height: 52px;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mcq-choice:hover:not(:disabled) {
+  border-color: rgba(13, 122, 111, 0.4);
+}
+
+.mcq-choice:disabled {
+  cursor: default;
+}
+
+.mcq-choice.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mcq-choice.correct {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.mcq-choice.wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.mcq-letter {
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mcq-choice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.mcq-feedback {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+}
+
+.mcq-feedback.ok {
+  color: var(--ok);
+}
+
+.mcq-feedback.bad {
+  color: var(--danger);
+}
+
+.mcq-preview-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.mcq-preview-correct {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.mcq-edit-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.mcq-edit-row input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  font-size: 16px;
+}
+
+.mcq-edit-row .choice-chip {
+  width: 44px;
+  flex-shrink: 0;
+  padding: 0;
+}
+
 .field input,
 .field textarea,
 .field select {
@@ -799,6 +931,40 @@ a:hover {
   flex-shrink: 0;
   color: var(--ink-muted);
   font-weight: 600;
+}
+
+.study-progress-right {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.session-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.session-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.85rem;
+  background: var(--surface);
+}
+
+.session-item-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.session-item-main strong {
+  font-size: 0.98rem;
 }
 
 .flash-stage {

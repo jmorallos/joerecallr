@@ -12,3 +12,14 @@ export function formatDueLabel(dueAt, now = Date.now()) {
   if (days === 1) return 'Due tomorrow'
   return `Due in ${days}d`
 }
+
+export function formatShortDateTime(ts) {
+  if (!ts) return '—'
+  const d = new Date(ts)
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}

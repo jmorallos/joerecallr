@@ -1,0 +1,33 @@
+import { createId } from '../core/id.js'
+import { db } from './db.js'
+
+export async function saveSession(record) {
+  const row = {
+    id: record.id || createId(),
+    deckId: record.deckId,
+    mode: record.mode,
+    startedAt: record.startedAt,
+    finishedAt: record.finishedAt || Date.now(),
+    total: record.total || 0,
+    gotIt: record.gotIt || 0,
+    struggled: record.struggled || 0,
+    skipped: record.skipped || 0,
+    timedOut: record.timedOut || 0,
+    avgMs: record.avgMs || 0,
+    weakCardIds: record.weakCardIds || [],
+    endedEarly: Boolean(record.endedEarly),
+  }
+  await db.sessions.put(row)
+  return row
+}
+
+export async function listSessionsByDeck(deckId, limit = 20) {
+  const rows = await db.sessions.where('deckId').equals(deckId).toArray()
+  return rows
+    .sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0))
+    .slice(0, limit)
+}
+
+export async function clearSessionsForDeck(deckId) {
+  await db.sessions.where('deckId').equals(deckId).delete()
+}

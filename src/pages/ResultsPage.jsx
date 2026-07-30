@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
-import { summarizeSession } from '../core/sessionEngine.js'
+import { summarizeSession, toSessionRecord } from '../core/sessionEngine.js'
 import { applySessionRatings, getDeck } from '../storage/decks.js'
+import { saveSession } from '../storage/sessions.js'
 import { formatDuration } from '../utils/format.js'
 
 const appliedSessionKeys = new Set()
@@ -31,8 +32,8 @@ export function ResultsPage() {
   }, [deckId])
 
   useEffect(() => {
-    if (!session || saved) return undefined
-    const key = `${deckId}:${session.startedAt}:${(session.results || []).length}`
+    if (!session || !summary || saved) return undefined
+    const key = `${deckId}:${session.startedAt}:${(session.results || []).length}:${session.endedEarly ? 'early' : 'full'}`
     if (appliedSessionKeys.has(key)) {
       setSaved(true)
       return undefined
@@ -40,13 +41,16 @@ export function ResultsPage() {
     let cancelled = false
     ;(async () => {
       await applySessionRatings(session.results || [])
+      if (summary.total > 0) {
+        await saveSession(toSessionRecord(deckId, summary))
+      }
       appliedSessionKeys.add(key)
       if (!cancelled) setSaved(true)
     })()
     return () => {
       cancelled = true
     }
-  }, [session, saved, deckId])
+  }, [session, summary, saved, deckId])
 
   if (!session || !summary) {
     return (
@@ -64,7 +68,10 @@ export function ResultsPage() {
       <BackButton to={`/decks/${deckId}`} label="Back to deck" />
       <div>
         <h1 className="page-title">Results</h1>
-        <p className="page-sub">{deck?.name || 'Session complete'}</p>
+        <p className="page-sub">
+          {deck?.name || 'Session complete'}
+          {summary.endedEarly ? ' · Ended early' : ''}
+        </p>
       </div>
 
       <div className="stats-grid">
@@ -89,7 +96,7 @@ export function ResultsPage() {
       <p className="meta">
         Skipped {summary.skipped}
         {summary.timedOut > 0 ? ` · Timed out ${summary.timedOut}` : ''}
-        {saved ? ' · Schedule updated' : ' · Saving schedule…'}
+        {saved ? ' · Schedule & history saved' : ' · Saving…'}
       </p>
 
       <section className="panel stack">
@@ -131,6 +138,9 @@ export function ResultsPage() {
             Review weak cards
           </button>
         )}
+        <Link className="btn btn-secondary" to={`/decks/${deckId}/stats`}>
+          Deck stats
+        </Link>
         <Link className="btn btn-secondary" to={`/decks/${deckId}`}>
           Edit deck
         </Link>

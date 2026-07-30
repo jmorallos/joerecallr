@@ -1,4 +1,11 @@
-import { createCard, createDeck, createSrsState, normalizeTags } from '../core/models.js'
+import {
+  CARD_TYPES,
+  createCard,
+  createDeck,
+  createSrsState,
+  normalizeChoices,
+  normalizeTags,
+} from '../core/models.js'
 import { applySm2 } from '../core/sm2.js'
 import { db } from './db.js'
 
@@ -49,8 +56,8 @@ export async function getCard(cardId) {
   return db.cards.get(cardId)
 }
 
-export async function addCard(deckId, { front, back, tags = [] }) {
-  const card = createCard({ deckId, front, back, tags })
+export async function addCard(deckId, draft) {
+  const card = createCard({ deckId, ...draft })
   const srs = createSrsState(card.id)
   await db.transaction('rw', db.cards, db.srs, db.decks, async () => {
     await db.cards.put(card)
@@ -61,14 +68,7 @@ export async function addCard(deckId, { front, back, tags = [] }) {
 }
 
 export async function addCardsBulk(deckId, drafts) {
-  const cards = drafts.map((d) =>
-    createCard({
-      deckId,
-      front: d.front,
-      back: d.back,
-      tags: d.tags,
-    }),
-  )
+  const cards = drafts.map((d) => createCard({ deckId, ...d }))
   const srsStates = cards.map((c) => createSrsState(c.id))
   await db.transaction('rw', db.cards, db.srs, db.decks, async () => {
     await db.cards.bulkPut(cards)
@@ -81,13 +81,41 @@ export async function addCardsBulk(deckId, drafts) {
 export async function updateCard(cardId, patch) {
   const card = await db.cards.get(cardId)
   if (!card) throw new Error('Card not found')
+
+  const nextType =
+    patch.type !== undefined
+      ? patch.type === CARD_TYPES.MCQ
+        ? CARD_TYPES.MCQ
+        : CARD_TYPES.FLASHCARD
+      : card.type || CARD_TYPES.FLASHCARD
+
   const updated = {
     ...card,
+    type: nextType,
     front: patch.front !== undefined ? String(patch.front).trim() : card.front,
     back: patch.back !== undefined ? String(patch.back).trim() : card.back,
     tags: patch.tags !== undefined ? normalizeTags(patch.tags) : card.tags,
     updatedAt: Date.now(),
   }
+
+  if (nextType === CARD_TYPES.MCQ) {
+    const choices =
+      patch.choices !== undefined
+        ? normalizeChoices(patch.choices)
+        : normalizeChoices(card.choices || [])
+    let correctIndex =
+      patch.correctIndex !== undefined ? Number(patch.correctIndex) : Number(card.correctIndex)
+    if (!Number.isFinite(correctIndex) || correctIndex < 0 || correctIndex >= choices.length) {
+      correctIndex = 0
+    }
+    updated.choices = choices
+    updated.correctIndex = correctIndex
+    updated.back = choices[correctIndex] || updated.back
+  } else {
+    delete updated.choices
+    delete updated.correctIndex
+  }
+
   await db.transaction('rw', db.cards, db.decks, async () => {
     await db.cards.put(updated)
     await touchDeck(card.deckId)
@@ -126,6 +154,13 @@ export async function applySessionRatings(results) {
   })
 }
 
+export async function resetSrsForDeck(deckId) {
+  const cards = await listCards(deckId)
+  if (!cards.length) return
+  const fresh = cards.map((c) => createSrsState(c.id))
+  await db.srs.bulkPut(fresh)
+}
+
 export async function countDueCards(deckId, now = Date.now()) {
   const cards = await listCards(deckId)
   if (!cards.length) return 0
@@ -135,9 +170,7 @@ export async function countDueCards(deckId, now = Date.now()) {
 
 export async function getDeckStats(deckId) {
   const cards = await listCards(deckId)
-  const dueCount = cards.length
-    ? await countDueCards(deckId)
-    : 0
+  const dueCount = cards.length ? await countDueCards(deckId) : 0
   return {
     cardCount: cards.length,
     dueCount,

@@ -7,7 +7,7 @@ const STEPS = [
   },
   {
     title: 'Add cards (manual or from notes)',
-    body: 'In the deck editor, type front/back and optional tags. Or go to Notes: paste study notes, copy the generated prompt into ChatGPT/Gemini, paste the JSON reply back, parse, then save into a deck.',
+    body: 'On Notes, pick Flashcards or Multiple choice, then coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
   },
   {
     title: 'Tip for AI replies',
@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: 'Study setup',
-    body: 'Open Study on a deck. Choose Pressure (visible countdown; timeout counts as Struggled) or Pacing (time tracked silently). Optionally filter by tag and study due cards only.',
+    body: 'Open Study on a deck. Choose Pressure (visible countdown; timeout counts as Struggled) or Pacing (time tracked silently). Flashcards: flip then rate. MCQs: tap A–D — correct maps to Got it, wrong to Struggled. Optionally filter by tag and study due cards only.',
   },
   {
     title: 'During a session',
@@ -23,7 +23,7 @@ const STEPS = [
   },
   {
     title: 'Results & scheduling',
-    body: 'After a session you’ll see counts, average time, and weak cards. Got it pushes a card further out; Struggled brings it back due soon. Use Review weak cards to drill what hurt.',
+    body: 'During a session, use ⋯ to End (save progress so far) or Restart (discard). Afterward, check Stats on the deck for history; you can clear history or reset spaced repetition separately.',
   },
 ]
 

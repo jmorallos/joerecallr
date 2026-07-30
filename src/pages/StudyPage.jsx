@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
 import { FlashCard } from '../components/FlashCard.jsx'
+import { McqPrompt } from '../components/McqPrompt.jsx'
+import { OverflowMenu } from '../components/OverflowMenu.jsx'
 import { RatingBar } from '../components/RatingBar.jsx'
 import { Timer } from '../components/Timer.jsx'
 import { useStudyUi } from '../context/StudyUiContext.jsx'
-import { STUDY_MODES } from '../core/models.js'
+import { isMcq, RATINGS, shuffleMcqChoices, STUDY_MODES } from '../core/models.js'
 import {
   createCardResult,
   createSession,
@@ -34,6 +36,9 @@ export function StudyPage() {
   const [session, setSession] = useState(null)
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [mcqBundle, setMcqBundle] = useState(null)
+  const [selectedIndex, setSelectedIndex] = useState(null)
+  const [mcqRevealed, setMcqRevealed] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_PRESSURE_SECONDS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -44,6 +49,7 @@ export function StudyPage() {
   const indexRef = useRef(0)
   const queueRef = useRef([])
   const deadlineRef = useRef(0)
+  const restartConfigRef = useRef(null)
 
   useEffect(() => {
     setStudyActive(started)
@@ -95,6 +101,22 @@ export function StudyPage() {
   }, [queueCards])
 
   const current = queueCards[index] || null
+  const currentIsMcq = isMcq(current)
+  const waitingForAnswer = currentIsMcq ? !mcqRevealed : !flipped
+
+  useEffect(() => {
+    if (!current) return
+    if (isMcq(current)) {
+      setMcqBundle(shuffleMcqChoices(current))
+      setSelectedIndex(null)
+      setMcqRevealed(false)
+      setFlipped(false)
+    } else {
+      setMcqBundle(null)
+      setSelectedIndex(null)
+      setMcqRevealed(false)
+    }
+  }, [current?.id])
 
   function armCardTimer(seconds) {
     startedAtRef.current = Date.now()
@@ -103,6 +125,11 @@ export function StudyPage() {
   }
 
   function startWithCards(pool, studyMode, seconds) {
+    restartConfigRef.current = {
+      pool: [...pool],
+      studyMode,
+      seconds,
+    }
     const nextSession = createSession({
       cards: pool,
       mode: studyMode,
@@ -115,9 +142,40 @@ export function StudyPage() {
     setSession(nextSession)
     setIndex(0)
     setFlipped(false)
+    setMcqRevealed(false)
+    setSelectedIndex(null)
     setStarted(true)
     setError('')
     armCardTimer(nextSession.pressureSeconds)
+  }
+
+  function endSessionEarly() {
+    const sess = sessionRef.current
+    const queue = queueRef.current
+    if (!sess) return
+    lockedRef.current = true
+    endSessionCleanly()
+    navigate(`/results/${deckId}`, {
+      state: {
+        session: { ...sess, endedEarly: true },
+        cards: queue,
+      },
+      replace: true,
+    })
+  }
+
+  function restartSession() {
+    const cfg = restartConfigRef.current
+    if (!cfg?.pool?.length) return
+    if (
+      !window.confirm(
+        'Restart and discard this session’s ratings? Nothing will be saved.',
+      )
+    ) {
+      return
+    }
+    lockedRef.current = false
+    startWithCards(cfg.pool, cfg.studyMode, cfg.seconds)
   }
 
   function beginStudy() {
@@ -170,12 +228,24 @@ export function StudyPage() {
     setSession(nextSession)
     setIndex(nextIndex)
     setFlipped(false)
+    setMcqRevealed(false)
+    setSelectedIndex(null)
     armCardTimer(nextSession.pressureSeconds)
     lockedRef.current = false
   }
 
+  function handleMcqSelect(choiceIndex) {
+    if (mcqRevealed || lockedRef.current || !mcqBundle) return
+    setSelectedIndex(choiceIndex)
+    setMcqRevealed(true)
+    const correct = choiceIndex === mcqBundle.correctDisplayIndex
+    window.setTimeout(() => {
+      advance(correct ? RATINGS.GOT_IT : RATINGS.STRUGGLED, false)
+    }, 900)
+  }
+
   useEffect(() => {
-    if (!started || !session || !current || flipped) return undefined
+    if (!started || !session || !current || !waitingForAnswer) return undefined
     if (session.mode !== STUDY_MODES.PRESSURE) return undefined
 
     const tick = window.setInterval(() => {
@@ -189,7 +259,14 @@ export function StudyPage() {
 
     return () => window.clearInterval(tick)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, session?.mode, session?.pressureSeconds, index, flipped, current?.id])
+  }, [
+    started,
+    session?.mode,
+    session?.pressureSeconds,
+    index,
+    waitingForAnswer,
+    current?.id,
+  ])
 
   if (loading) return <p className="muted">Loading…</p>
 
@@ -292,11 +369,29 @@ export function StudyPage() {
         <span>
           {index + 1} / {queueCards.length}
         </span>
-        <Timer
-          secondsLeft={secondsLeft}
-          mode={session.mode}
-          visible={session.mode === STUDY_MODES.PRESSURE && !flipped}
-        />
+        <div className="study-progress-right">
+          <Timer
+            secondsLeft={secondsLeft}
+            mode={session.mode}
+            visible={session.mode === STUDY_MODES.PRESSURE && waitingForAnswer}
+          />
+          <OverflowMenu
+            label="Session options"
+            items={[
+              {
+                id: 'end',
+                label: 'End session',
+                onClick: endSessionEarly,
+              },
+              {
+                id: 'restart',
+                label: 'Restart session',
+                danger: true,
+                onClick: restartSession,
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {(current.tags || []).length > 0 && (
@@ -309,17 +404,40 @@ export function StudyPage() {
         </div>
       )}
 
-      <FlashCard
-        front={current.front}
-        back={current.back}
-        flipped={flipped}
-        onFlip={() => setFlipped(true)}
-      />
-
-      {flipped ? (
-        <RatingBar onRate={(rating) => advance(rating, false)} />
+      {currentIsMcq && mcqBundle ? (
+        <>
+          <McqPrompt
+            front={current.front}
+            options={mcqBundle.options}
+            correctDisplayIndex={mcqBundle.correctDisplayIndex}
+            selectedIndex={selectedIndex}
+            revealed={mcqRevealed}
+            onSelect={handleMcqSelect}
+          />
+          {!mcqRevealed && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              onClick={() => advance(RATINGS.SKIP, false)}
+            >
+              Skip
+            </button>
+          )}
+        </>
       ) : (
-        <p className="muted study-hint">Flip the card, then rate yourself.</p>
+        <>
+          <FlashCard
+            front={current.front}
+            back={current.back}
+            flipped={flipped}
+            onFlip={() => setFlipped(true)}
+          />
+          {flipped ? (
+            <RatingBar onRate={(rating) => advance(rating, false)} />
+          ) : (
+            <p className="muted study-hint">Flip the card, then rate yourself.</p>
+          )}
+        </>
       )}
     </div>
   )

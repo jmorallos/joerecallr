@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   buildFlashcardPrompt,
+  buildMcqPrompt,
   COVERAGE_MODES,
   suggestCountFromNotes,
 } from '../core/promptBuilder.js'
-import { parseFlashcardResponse } from '../core/responseParser.js'
+import { parseStudyResponse } from '../core/responseParser.js'
+import { CARD_TYPES } from '../core/models.js'
 import {
   addCardsBulk,
   createAndSaveDeck,
@@ -17,6 +19,7 @@ export function NotesPage() {
   const location = useLocation()
   const [notes, setNotes] = useState('')
   const [topic, setTopic] = useState('')
+  const [format, setFormat] = useState('flashcard')
   const [coverage, setCoverage] = useState(COVERAGE_MODES.AUTO)
   const [response, setResponse] = useState('')
   const [drafts, setDrafts] = useState([])
@@ -37,10 +40,13 @@ export function NotesPage() {
 
   const autoHint = useMemo(() => suggestCountFromNotes(notes), [notes])
 
-  const prompt = useMemo(
-    () => (notes.trim() ? buildFlashcardPrompt(notes, { topic, coverage }) : ''),
-    [notes, topic, coverage],
-  )
+  const prompt = useMemo(() => {
+    if (!notes.trim()) return ''
+    const opts = { topic, coverage }
+    return format === 'mcq'
+      ? buildMcqPrompt(notes, opts)
+      : buildFlashcardPrompt(notes, opts)
+  }, [notes, topic, coverage, format])
 
   async function copyPrompt() {
     if (!prompt) return
@@ -50,7 +56,7 @@ export function NotesPage() {
   }
 
   function handleParse() {
-    const { cards, errors } = parseFlashcardResponse(response)
+    const { cards, errors } = parseStudyResponse(response, format)
     setDrafts(cards)
     setParseErrors(errors)
     setMessage(cards.length ? `Parsed ${cards.length} cards.` : '')
@@ -83,6 +89,42 @@ export function NotesPage() {
       </div>
 
       <section className="panel stack">
+        <div className="field">
+          <span className="field-label" id="format-label">
+            Format
+          </span>
+          <div className="choice-grid" role="radiogroup" aria-labelledby="format-label">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={format === 'flashcard'}
+              className={`choice-chip${format === 'flashcard' ? ' active' : ''}`}
+              onClick={() => {
+                setFormat('flashcard')
+                setDrafts([])
+                setParseErrors([])
+                setMessage('')
+              }}
+            >
+              Flashcards
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={format === 'mcq'}
+              className={`choice-chip${format === 'mcq' ? ' active' : ''}`}
+              onClick={() => {
+                setFormat('mcq')
+                setDrafts([])
+                setParseErrors([])
+                setMessage('')
+              }}
+            >
+              Multiple choice
+            </button>
+          </div>
+        </div>
+
         <div className="field">
           <label htmlFor="topic">Topic (optional)</label>
           <input
@@ -152,7 +194,11 @@ export function NotesPage() {
             id="response"
             value={response}
             onChange={(e) => setResponse(e.target.value)}
-            placeholder='Paste JSON array like [{"front":"...","back":"...","tags":["..."]}]'
+            placeholder={
+              format === 'mcq'
+                ? 'Paste JSON array with front, choices, correctIndex…'
+                : 'Paste JSON array like [{"front":"...","back":"...","tags":["..."]}]'
+            }
           />
         </div>
         <button
@@ -181,8 +227,26 @@ export function NotesPage() {
           <ul className="card-list">
             {drafts.map((card, i) => (
               <li key={`${card.front}-${i}`} className="card-item">
+                <div className="tag-row" style={{ marginBottom: '0.35rem' }}>
+                  <span className="tag">
+                    {card.type === CARD_TYPES.MCQ ? 'MCQ' : 'Flashcard'}
+                  </span>
+                </div>
                 <h3>{card.front}</h3>
-                <p>{card.back}</p>
+                {card.type === CARD_TYPES.MCQ ? (
+                  <ol className="mcq-preview-list">
+                    {(card.choices || []).map((choice, ci) => (
+                      <li
+                        key={`${choice}-${ci}`}
+                        className={ci === card.correctIndex ? 'mcq-preview-correct' : undefined}
+                      >
+                        {choice}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>{card.back}</p>
+                )}
                 {(card.tags || []).length > 0 && (
                   <div className="tag-row" style={{ marginTop: '0.55rem' }}>
                     {card.tags.map((t) => (

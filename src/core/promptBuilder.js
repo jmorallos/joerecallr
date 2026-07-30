@@ -74,8 +74,49 @@ ${String(notes).trim()}
 """`
 }
 
+/**
+ * Builds a copy-paste prompt for multiple-choice questions from notes.
+ */
+export function buildMcqPrompt(notes, options = {}) {
+  const topic = options.topic?.trim()
+  const mode = options.coverage || COVERAGE_MODES.AUTO
+  const tagHint = options.suggestedTags?.length
+    ? options.suggestedTags.join(', ')
+    : topic || 'general'
+
+  const topicLine = topic ? `Topic focus: ${topic}\n` : ''
+  let coverageLine = COVERAGE_COPY[mode] || COVERAGE_COPY[COVERAGE_MODES.AUTO]
+
+  if (mode === COVERAGE_MODES.AUTO) {
+    const { min, max } = suggestCountFromNotes(notes)
+    coverageLine = `${coverageLine} As a soft guide for these notes, aim around ${min}–${max} questions if the material supports it.`
+  }
+
+  if (options.count != null && options.count !== '') {
+    const count = Math.min(100, Math.max(1, Number(options.count) || 20))
+    coverageLine = `Generate about ${count} multiple-choice questions (adjust down if notes are thin).`
+  }
+
+  return `You are helping me create multiple-choice study questions from my notes.
+
+${topicLine}${coverageLine}
+
+Each question must have exactly 4 choices: 1 correct answer and 3 plausible distractors. Do not mark the correct answer with letters in the choice text. Set correctIndex to the 0-based index of the correct choice.
+
+Prefer questions that test understanding (not trivia).
+
+Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
+{"front":"question","choices":["choice A","choice B","choice C","choice D"],"correctIndex":0,"tags":["${tagHint}"]}
+
+Notes:
+"""
+${String(notes).trim()}
+"""`
+}
+
 export function buildPromptPreview(notes, options = {}) {
   const trimmed = String(notes || '').trim()
   if (!trimmed) return ''
+  if (options.format === 'mcq') return buildMcqPrompt(trimmed, options)
   return buildFlashcardPrompt(trimmed, options)
 }
