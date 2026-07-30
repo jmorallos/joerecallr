@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 const STEPS = [
   {
     title: 'Create a deck',
-    body: 'On Decks, name a new deck and open it. You can rename, export JSON, or delete decks anytime. Import a backup from Home. Everything saves in this browser (no account).',
+    body: 'On Decks, name a new deck and open it. Export one deck or the full library from Home; import as new or replace by name. Everything saves in this browser (no account).',
   },
   {
     title: 'Add cards (manual or from notes)',
@@ -15,11 +15,11 @@ const STEPS = [
   },
   {
     title: 'Study setup',
-    body: 'Open Study on a deck. Choose Pressure or Pacing, then Card type (Mixed, Flashcards, MCQ, or Fill-in), optional tag filter, and due-only. Flashcards: flip then rate. MCQs: tap A–D. Fill-in: type the answer — correct maps to Got it, wrong to Struggled.',
+    body: 'Open Study on a deck. Choose Pressure or Pacing, then Card type (Mixed, Flashcards, MCQ, or Fill-in), optional tag filter, and due-only. Flashcards: flip then rate. MCQs and fill-in: answer, then confirm Again/Hard/Good/Easy.',
   },
   {
     title: 'During a session',
-    body: 'Read the front, tap to flip, then rate: Got it, Struggled, or Skip. Tap again to flip back to the question if you need it. Ratings feed your results and spaced-repetition schedule.',
+    body: 'Read the front, tap to flip, then rate Again / Hard / Good / Easy (or Skip). Tap again to flip back to the question if you need it. MCQ and fill-in show Correct/Incorrect first, then you confirm the grade. Ratings feed spaced repetition.',
   },
   {
     title: 'Results & scheduling',

@@ -7,28 +7,34 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons.svg'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'icons.svg', 'pwa-192.png', 'pwa-512.png'],
       manifest: {
         name: 'JiaRecallr',
         short_name: 'JiaRecallr',
         description:
-          'Local-first flashcards and multiple-choice study — decks, spaced repetition, and notes → cards.',
+          'Local-first flashcards, MCQ, and fill-in study — decks, spaced repetition, and notes → cards.',
         theme_color: '#0d7a6f',
         background_color: '#e8eef2',
         display: 'standalone',
         start_url: '/',
         icons: [
           {
-            src: 'favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: 'pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
             purpose: 'maskable',
           },
         ],

@@ -1,9 +1,29 @@
 import { createId } from './id.js'
 
 export const RATINGS = {
+  AGAIN: 'again',
+  HARD: 'hard',
+  GOOD: 'good',
+  EASY: 'easy',
+  SKIP: 'skip',
+}
+
+/** Older sessions may still store these. */
+export const LEGACY_RATINGS = {
   GOT_IT: 'got_it',
   STRUGGLED: 'struggled',
-  SKIP: 'skip',
+}
+
+export function isFailRating(rating) {
+  return rating === RATINGS.AGAIN || rating === LEGACY_RATINGS.STRUGGLED
+}
+
+export function isPassRating(rating) {
+  return (
+    rating === RATINGS.GOOD ||
+    rating === RATINGS.EASY ||
+    rating === LEGACY_RATINGS.GOT_IT
+  )
 }
 
 export const STUDY_MODES = {
@@ -110,12 +130,15 @@ export function normalizeChoices(choices) {
   return choices.map((c) => String(c).trim()).filter(Boolean).slice(0, 6)
 }
 
-/** Lowercase + collapse whitespace for typed-answer comparison. */
+/** Lowercase, collapse whitespace, strip edge punctuation and leading articles. */
 export function normalizeAnswerText(text) {
-  return String(text || '')
+  let s = String(text || '')
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
+  s = s.replace(/^[\s"'“”‘’([{]+/, '').replace(/[\s"'“”‘’)\]}.,;:!?…]+$/, '')
+  s = s.replace(/^(a|an|the)\s+/, '')
+  return s.replace(/\s+/g, ' ').trim()
 }
 
 /**

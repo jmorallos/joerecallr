@@ -90,7 +90,7 @@ export function DeckStatsPage() {
         </div>
         <div className="stat">
           <strong>{aggregates.gotItPercent}%</strong>
-          <span>Got it</span>
+          <span>Good + Easy</span>
         </div>
         <div className="stat">
           <strong>{formatDuration(aggregates.avgMs)}</strong>
@@ -102,7 +102,8 @@ export function DeckStatsPage() {
         {aggregates.lastStudiedAt
           ? `Last studied ${formatShortDateTime(aggregates.lastStudiedAt)}`
           : 'No sessions yet'}
-        {aggregates.struggled > 0 ? ` · Struggled ${aggregates.struggled}` : ''}
+        {aggregates.struggled > 0 ? ` · Again ${aggregates.struggled}` : ''}
+        {aggregates.hard > 0 ? ` · Hard ${aggregates.hard}` : ''}
         {aggregates.skipped > 0 ? ` · Skipped ${aggregates.skipped}` : ''}
       </p>
 
@@ -122,7 +123,7 @@ export function DeckStatsPage() {
                   </span>
                 </div>
                 <p className="meta">
-                  {s.total} cards · {s.gotIt} got it · {s.struggled} struggled ·{' '}
+                  {s.total} cards · {s.gotIt || 0} good/easy · {s.struggled || 0} again ·{' '}
                   {formatDuration(s.avgMs)} avg
                 </p>
               </li>

@@ -314,10 +314,6 @@ export function StudyPage() {
     if (mcqRevealed || lockedRef.current || !mcqBundle) return
     setSelectedIndex(choiceIndex)
     setMcqRevealed(true)
-    const correct = choiceIndex === mcqBundle.correctDisplayIndex
-    window.setTimeout(() => {
-      advance(correct ? RATINGS.GOT_IT : RATINGS.STRUGGLED, false)
-    }, 900)
   }
 
   function handleFillSubmit(value) {
@@ -325,10 +321,114 @@ export function StudyPage() {
     const correct = checkFillAnswer(value, current)
     setFillCorrect(correct)
     setFillRevealed(true)
-    window.setTimeout(() => {
-      advance(correct ? RATINGS.GOT_IT : RATINGS.STRUGGLED, false)
-    }, 1100)
   }
+
+  const mcqCorrect =
+    mcqBundle && selectedIndex != null
+      ? selectedIndex === mcqBundle.correctDisplayIndex
+      : false
+  const suggestedGrade = currentIsMcq
+    ? mcqRevealed
+      ? mcqCorrect
+        ? RATINGS.GOOD
+        : RATINGS.AGAIN
+      : null
+    : currentIsFill
+      ? fillRevealed
+        ? fillCorrect
+          ? RATINGS.GOOD
+          : RATINGS.AGAIN
+        : null
+      : null
+
+  useEffect(() => {
+    if (!started || !session || !current || endConfirmOpen) return undefined
+
+    function onKeyDown(e) {
+      const tag = e.target?.tagName
+      const typing =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        e.target?.isContentEditable
+      if (typing) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      const key = e.key
+
+      if (currentIsMcq && !mcqRevealed) {
+        const letter = key.toLowerCase()
+        const idx = 'abcd'.indexOf(letter)
+        if (idx >= 0 && mcqBundle?.options?.[idx] != null) {
+          e.preventDefault()
+          handleMcqSelect(idx)
+          return
+        }
+        if (key === 's' || key === 'S') {
+          e.preventDefault()
+          advance(RATINGS.SKIP, false)
+        }
+        return
+      }
+
+      if (currentIsFill && !fillRevealed) {
+        if (key === 's' || key === 'S') {
+          e.preventDefault()
+          advance(RATINGS.SKIP, false)
+        }
+        return
+      }
+
+      const canRate =
+        (currentIsMcq && mcqRevealed) ||
+        (currentIsFill && fillRevealed) ||
+        (!currentIsMcq && !currentIsFill && revealed)
+
+      if (!currentIsMcq && !currentIsFill && !revealed) {
+        if (key === ' ' || key === 'Enter') {
+          e.preventDefault()
+          setFlipped((v) => !v)
+          setRevealed(true)
+        }
+        return
+      }
+
+      if (!canRate) return
+
+      const map = {
+        '1': RATINGS.AGAIN,
+        '2': RATINGS.HARD,
+        '3': RATINGS.GOOD,
+        '4': RATINGS.EASY,
+        '0': RATINGS.SKIP,
+        a: RATINGS.AGAIN,
+        h: RATINGS.HARD,
+        g: RATINGS.GOOD,
+        e: RATINGS.EASY,
+        s: RATINGS.SKIP,
+      }
+      const rating = map[key.toLowerCase()] ?? map[key]
+      if (!rating) return
+      e.preventDefault()
+      advance(rating, false)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    started,
+    session,
+    current?.id,
+    endConfirmOpen,
+    currentIsMcq,
+    currentIsFill,
+    mcqRevealed,
+    fillRevealed,
+    revealed,
+    mcqBundle,
+    selectedIndex,
+  ])
 
   useEffect(() => {
     if (!endConfirmOpen) return undefined
@@ -598,7 +698,13 @@ export function StudyPage() {
             revealed={mcqRevealed}
             onSelect={handleMcqSelect}
           />
-          {!mcqRevealed && (
+          {mcqRevealed ? (
+            <RatingBar
+              suggestedRating={suggestedGrade}
+              hint="Confirm or change your rating"
+              onRate={(rating) => advance(rating, false)}
+            />
+          ) : (
             <button
               type="button"
               className="btn btn-secondary btn-block"
@@ -617,7 +723,13 @@ export function StudyPage() {
             wasCorrect={fillCorrect}
             onSubmit={handleFillSubmit}
           />
-          {!fillRevealed && (
+          {fillRevealed ? (
+            <RatingBar
+              suggestedRating={suggestedGrade}
+              hint="Confirm or change your rating"
+              onRate={(rating) => advance(rating, false)}
+            />
+          ) : (
             <button
               type="button"
               className="btn btn-secondary btn-block"

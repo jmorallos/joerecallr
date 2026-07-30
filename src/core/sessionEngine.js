@@ -1,4 +1,4 @@
-import { RATINGS, STUDY_MODES } from './models.js'
+import { LEGACY_RATINGS, RATINGS, STUDY_MODES, isFailRating, isPassRating } from './models.js'
 
 export const DEFAULT_PRESSURE_SECONDS = 20
 
@@ -64,8 +64,12 @@ export function createCardResult({
 export function summarizeSession(session, cardsById) {
   const results = session.results || []
   const total = results.length
-  const gotIt = results.filter((r) => r.rating === RATINGS.GOT_IT).length
-  const struggled = results.filter((r) => r.rating === RATINGS.STRUGGLED).length
+  const again = results.filter((r) => isFailRating(r.rating)).length
+  const hard = results.filter((r) => r.rating === RATINGS.HARD).length
+  const good = results.filter(
+    (r) => r.rating === RATINGS.GOOD || r.rating === LEGACY_RATINGS.GOT_IT,
+  ).length
+  const easy = results.filter((r) => r.rating === RATINGS.EASY).length
   const skipped = results.filter((r) => r.rating === RATINGS.SKIP).length
   const timedOut = results.filter((r) => r.timedOut).length
   const avgMs =
@@ -73,15 +77,18 @@ export function summarizeSession(session, cardsById) {
       ? 0
       : Math.round(results.reduce((sum, r) => sum + r.elapsedMs, 0) / total)
 
-  const weakResults = results.filter(
-    (r) => r.rating === RATINGS.STRUGGLED || r.timedOut,
-  )
-  const weakCards = weakResults
-    .map((r) => cardsById[r.cardId])
-    .filter(Boolean)
+  const weakResults = results.filter((r) => isFailRating(r.rating) || r.timedOut)
+  const weakCards = weakResults.map((r) => cardsById[r.cardId]).filter(Boolean)
+
+  const gotIt = good + easy
+  const struggled = again
 
   return {
     total,
+    again,
+    hard,
+    good,
+    easy,
     gotIt,
     struggled,
     skipped,
@@ -105,18 +112,22 @@ export function toSessionRecord(deckId, summary) {
     startedAt: summary.startedAt,
     finishedAt: summary.finishedAt,
     total: summary.total,
-    gotIt: summary.gotIt,
-    struggled: summary.struggled,
-    skipped: summary.skipped,
-    timedOut: summary.timedOut,
-    avgMs: summary.avgMs,
+    again: summary.again || 0,
+    hard: summary.hard || 0,
+    good: summary.good || 0,
+    easy: summary.easy || 0,
+    gotIt: summary.gotIt || 0,
+    struggled: summary.struggled || 0,
+    skipped: summary.skipped || 0,
+    timedOut: summary.timedOut || 0,
+    avgMs: summary.avgMs || 0,
     weakCardIds: summary.weakCardIds || [],
     endedEarly: Boolean(summary.endedEarly),
   }
 }
 
 export function ratingFromTimeout() {
-  return RATINGS.STRUGGLED
+  return RATINGS.AGAIN
 }
 
 export function aggregateSessionStats(sessions) {
@@ -125,9 +136,10 @@ export function aggregateSessionStats(sessions) {
   const cardsReviewed = list.reduce((sum, s) => sum + (s.total || 0), 0)
   const gotIt = list.reduce((sum, s) => sum + (s.gotIt || 0), 0)
   const struggled = list.reduce((sum, s) => sum + (s.struggled || 0), 0)
+  const hard = list.reduce((sum, s) => sum + (s.hard || 0), 0)
   const skipped = list.reduce((sum, s) => sum + (s.skipped || 0), 0)
   const timedOut = list.reduce((sum, s) => sum + (s.timedOut || 0), 0)
-  const rated = gotIt + struggled + skipped
+  const rated = gotIt + struggled + hard + skipped
   const gotItPercent = rated === 0 ? 0 : Math.round((gotIt / rated) * 100)
   const avgMs =
     cardsReviewed === 0
@@ -146,6 +158,7 @@ export function aggregateSessionStats(sessions) {
     cardsReviewed,
     gotIt,
     struggled,
+    hard,
     skipped,
     timedOut,
     gotItPercent,
@@ -153,3 +166,5 @@ export function aggregateSessionStats(sessions) {
     lastStudiedAt: lastStudiedAt || null,
   }
 }
+
+export { isPassRating }

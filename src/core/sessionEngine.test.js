@@ -37,20 +37,20 @@ describe('createSession', () => {
 })
 
 describe('summarizeSession / toSessionRecord', () => {
-  it('counts ratings and weak cards', () => {
+  it('counts grades and weak cards', () => {
     let session = createSession({
       cards: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
       shuffle: false,
     })
     session = recordCardResult(
       session,
-      createCardResult({ cardId: 'a', rating: RATINGS.GOT_IT, elapsedMs: 1000 }),
+      createCardResult({ cardId: 'a', rating: RATINGS.GOOD, elapsedMs: 1000 }),
     )
     session = recordCardResult(
       session,
       createCardResult({
         cardId: 'b',
-        rating: RATINGS.STRUGGLED,
+        rating: RATINGS.AGAIN,
         elapsedMs: 2000,
         timedOut: true,
       }),
@@ -67,7 +67,9 @@ describe('summarizeSession / toSessionRecord', () => {
     }
     const summary = summarizeSession(session, cardsById)
     expect(summary.total).toBe(3)
+    expect(summary.good).toBe(1)
     expect(summary.gotIt).toBe(1)
+    expect(summary.again).toBe(1)
     expect(summary.struggled).toBe(1)
     expect(summary.skipped).toBe(1)
     expect(summary.timedOut).toBe(1)
@@ -77,6 +79,7 @@ describe('summarizeSession / toSessionRecord', () => {
     const record = toSessionRecord('deck1', summary)
     expect(record.deckId).toBe('deck1')
     expect(record.gotIt).toBe(1)
+    expect(record.again).toBe(1)
     expect(record.weakCardIds).toEqual(['b'])
   })
 })

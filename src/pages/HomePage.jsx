@@ -4,7 +4,9 @@ import { DeckOverflowMenu } from '../components/DeckOverflowMenu.jsx'
 import {
   downloadDeckJson,
   exportDeckBundle,
+  exportLibraryBundle,
   importDeckBundle,
+  importLibraryBundle,
 } from '../storage/backup.js'
 import { createAndSaveDeck, deleteDeck, getDeckStats, listDecks } from '../storage/decks.js'
 
@@ -17,6 +19,7 @@ export function HomePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [importMode, setImportMode] = useState('create')
 
   async function refresh() {
     setLoading(true)
@@ -65,16 +68,46 @@ export function HomePage() {
     }
   }
 
+  async function handleExportLibrary() {
+    try {
+      const bundle = await exportLibraryBundle({
+        includeSrs: true,
+        includeSessions: true,
+      })
+      downloadDeckJson(bundle)
+      setMessage(`Exported library (${bundle.decks.length} decks).`)
+    } catch (err) {
+      setError(err.message || 'Library export failed')
+    }
+  }
+
   async function handleImportFile(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
     try {
       const text = await file.text()
-      const { deck, cardCount } = await importDeckBundle(text)
-      setMessage(`Imported “${deck.name}” (${cardCount} cards).`)
-      await refresh()
-      navigate(`/decks/${deck.id}`)
+      const parsed = JSON.parse(text)
+      if (importMode === 'replace') {
+        const ok = window.confirm(
+          'Replace existing decks that share the same name? Matching decks will be deleted and recreated from the file.',
+        )
+        if (!ok) return
+      }
+
+      if (parsed.kind === 'library' || Array.isArray(parsed.decks)) {
+        const result = await importLibraryBundle(text, { mode: importMode })
+        setMessage(
+          `Imported library: ${result.deckCount} decks, ${result.cardCount} cards.`,
+        )
+        await refresh()
+        if (result.decks[0]) navigate(`/decks/${result.decks[0].deck.id}`)
+      } else {
+        const { deck, cardCount } = await importDeckBundle(text, { mode: importMode })
+        setMessage(`Imported “${deck.name}” (${cardCount} cards).`)
+        await refresh()
+        navigate(`/decks/${deck.id}`)
+      }
     } catch (err) {
       setError(err.message || 'Import failed')
     }
@@ -105,11 +138,49 @@ export function HomePage() {
           <button
             className="btn btn-secondary mobile-full"
             type="button"
-            onClick={() => importRef.current?.click()}
+            onClick={handleExportLibrary}
+            disabled={decks.length === 0}
           >
-            Import JSON
+            Export library
           </button>
         </div>
+        <div className="field">
+          <span className="field-label" id="import-mode-label">
+            Import
+          </span>
+          <div className="choice-grid" role="radiogroup" aria-labelledby="import-mode-label">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={importMode === 'create'}
+              className={`choice-chip${importMode === 'create' ? ' active' : ''}`}
+              onClick={() => setImportMode('create')}
+            >
+              As new decks
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={importMode === 'replace'}
+              className={`choice-chip${importMode === 'replace' ? ' active' : ''}`}
+              onClick={() => setImportMode('replace')}
+            >
+              Replace by name
+            </button>
+          </div>
+          <p className="field-hint">
+            {importMode === 'replace'
+              ? 'Matching deck names are deleted and replaced from the file.'
+              : 'Always creates new decks (never overwrites).'}
+          </p>
+        </div>
+        <button
+          className="btn btn-secondary mobile-full"
+          type="button"
+          onClick={() => importRef.current?.click()}
+        >
+          Import JSON
+        </button>
         <input
           ref={importRef}
           type="file"

@@ -14,7 +14,7 @@ describe('applySm2', () => {
     expect(next.lastRating).toBe(RATINGS.SKIP)
   })
 
-  it('resets on struggled', () => {
+  it('resets on again', () => {
     const base = {
       ...createSrsState('c1'),
       ease: 2.5,
@@ -22,26 +22,41 @@ describe('applySm2', () => {
       repetitions: 4,
       dueAt: now + 86_400_000,
     }
-    const next = applySm2(base, RATINGS.STRUGGLED, now)
+    const next = applySm2(base, RATINGS.AGAIN, now)
     expect(next.repetitions).toBe(0)
     expect(next.interval).toBe(0)
     expect(next.dueAt).toBe(now)
     expect(next.ease).toBe(2.3)
   })
 
-  it('schedules first got_it for 1 day', () => {
+  it('schedules first good for 1 day', () => {
     const base = createSrsState('c1')
-    const next = applySm2(base, RATINGS.GOT_IT, now)
+    const next = applySm2(base, RATINGS.GOOD, now)
     expect(next.repetitions).toBe(1)
     expect(next.interval).toBe(1)
     expect(next.dueAt).toBe(now + 24 * 60 * 60 * 1000)
   })
 
-  it('schedules second got_it for 6 days', () => {
-    const first = applySm2(createSrsState('c1'), RATINGS.GOT_IT, now)
-    const second = applySm2(first, RATINGS.GOT_IT, now)
+  it('schedules second good for 6 days', () => {
+    const first = applySm2(createSrsState('c1'), RATINGS.GOOD, now)
+    const second = applySm2(first, RATINGS.GOOD, now)
     expect(second.repetitions).toBe(2)
     expect(second.interval).toBe(6)
+  })
+
+  it('gives easy a longer first interval than good', () => {
+    const easy = applySm2(createSrsState('c1'), RATINGS.EASY, now)
+    const good = applySm2(createSrsState('c2'), RATINGS.GOOD, now)
+    expect(easy.interval).toBeGreaterThan(good.interval)
+  })
+
+  it('hard keeps the card moving with a shorter step', () => {
+    let state = applySm2(createSrsState('c1'), RATINGS.GOOD, now)
+    state = applySm2(state, RATINGS.GOOD, now)
+    const hard = applySm2(state, RATINGS.HARD, now)
+    expect(hard.repetitions).toBe(3)
+    expect(hard.interval).toBeGreaterThan(0)
+    expect(hard.ease).toBeLessThan(state.ease)
   })
 })
 

@@ -13,6 +13,11 @@ describe('fill answer matching', () => {
     expect(normalizeAnswerText('  Glycolysis  ')).toBe('glycolysis')
   })
 
+  it('strips articles and edge punctuation', () => {
+    expect(normalizeAnswerText('The mitochondria!')).toBe('mitochondria')
+    expect(normalizeAnswerText('"glycolysis."')).toBe('glycolysis')
+  })
+
   it('accepts primary and aliases', () => {
     const card = createCard({
       deckId: 'd1',

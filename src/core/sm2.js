@@ -1,8 +1,9 @@
-import { RATINGS } from './models.js'
+import { LEGACY_RATINGS, RATINGS } from './models.js'
 
 /**
- * Classic SM-2 update from a self-rating.
- * Returns a new srs state object (does not mutate input).
+ * SM-2 update from a self-rating.
+ * Grades: again (fail), hard (Q3), good (Q4), easy (Q5). Skip unchanged.
+ * Legacy got_it / struggled still accepted.
  */
 export function applySm2(srsState, rating, now = Date.now()) {
   const state = {
@@ -15,11 +16,10 @@ export function applySm2(srsState, rating, now = Date.now()) {
   }
 
   if (rating === RATINGS.SKIP) {
-    // Skip does not change schedule; still record last rating
     return state
   }
 
-  if (rating === RATINGS.STRUGGLED) {
+  if (rating === RATINGS.AGAIN || rating === LEGACY_RATINGS.STRUGGLED) {
     state.repetitions = 0
     state.interval = 0
     state.ease = Math.max(1.3, state.ease - 0.2)
@@ -27,17 +27,18 @@ export function applySm2(srsState, rating, now = Date.now()) {
     return state
   }
 
-  // got_it → quality 4
-  const quality = 4
+  const quality = qualityFromRating(rating)
   state.ease = Math.max(
     1.3,
     state.ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)),
   )
 
   if (state.repetitions === 0) {
-    state.interval = 1
+    state.interval = quality >= 5 ? 4 : 1
   } else if (state.repetitions === 1) {
-    state.interval = 6
+    state.interval = quality >= 5 ? 10 : quality <= 3 ? 3 : 6
+  } else if (quality <= 3) {
+    state.interval = Math.max(1, Math.round(state.interval * 1.2))
   } else {
     state.interval = Math.round(state.interval * state.ease)
   }
@@ -45,6 +46,13 @@ export function applySm2(srsState, rating, now = Date.now()) {
   state.repetitions += 1
   state.dueAt = now + state.interval * 24 * 60 * 60 * 1000
   return state
+}
+
+function qualityFromRating(rating) {
+  if (rating === RATINGS.HARD) return 3
+  if (rating === RATINGS.EASY) return 5
+  // GOOD or legacy GOT_IT
+  return 4
 }
 
 export function isDue(srsState, now = Date.now()) {

@@ -9,10 +9,20 @@ function buildViewModel(record, cardsById) {
   if (!record) return null
   const weakCardIds = record.weakCardIds || []
   const weakCards = weakCardIds.map((id) => cardsById[id]).filter(Boolean)
+  const again = record.again ?? record.struggled ?? 0
+  const hard = record.hard || 0
+  const good = record.good || 0
+  const easy = record.easy || 0
+  const gotIt = record.gotIt || good + easy
+  const struggled = record.struggled ?? again
   return {
     total: record.total || 0,
-    gotIt: record.gotIt || 0,
-    struggled: record.struggled || 0,
+    gotIt,
+    struggled,
+    again,
+    hard,
+    good,
+    easy,
     skipped: record.skipped || 0,
     timedOut: record.timedOut || 0,
     avgMs: record.avgMs || 0,
@@ -114,11 +124,11 @@ export function ResultsPage() {
         </div>
         <div className="stat">
           <strong>{summary.gotIt}</strong>
-          <span>Got it</span>
+          <span>Good + Easy</span>
         </div>
         <div className="stat">
-          <strong>{summary.struggled}</strong>
-          <span>Struggled</span>
+          <strong>{summary.again}</strong>
+          <span>Again</span>
         </div>
         <div className="stat">
           <strong>{formatDuration(summary.avgMs)}</strong>
@@ -127,7 +137,7 @@ export function ResultsPage() {
       </div>
 
       <p className="meta">
-        Skipped {summary.skipped}
+        Hard {summary.hard} · Skipped {summary.skipped}
         {summary.timedOut > 0 ? ` · Timed out ${summary.timedOut}` : ''}
         {' · Schedule & history saved'}
       </p>
