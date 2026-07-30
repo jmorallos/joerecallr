@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { CARD_TYPES } from './models.js'
-import { parseFlashcardResponse, parseMcqResponse } from './responseParser.js'
+import {
+  parseFlashcardResponse,
+  parseMcqResponse,
+  parseStudyResponse,
+} from './responseParser.js'
 
 describe('parseFlashcardResponse', () => {
   it('parses a clean JSON array', () => {
@@ -65,5 +69,50 @@ describe('parseMcqResponse', () => {
     expect(cards[0].correctIndex).toBe(1)
     expect(cards[0].back).toBe('Mitochondria')
     expect(cards[0].choices).toHaveLength(4)
+  })
+})
+
+describe('parseStudyResponse', () => {
+  it('auto-routes MCQ JSON when Format is fill', () => {
+    const paste = JSON.stringify([
+      {
+        front: 'In what year did JavaScript originate?',
+        choices: ['1990', '1995', '1999', '2001'],
+        correctIndex: 1,
+        tags: ['history'],
+      },
+    ])
+    const { cards, errors, format } = parseStudyResponse(paste, 'fill')
+    expect(format).toBe('mcq')
+    expect(cards).toHaveLength(1)
+    expect(cards[0].type).toBe(CARD_TYPES.MCQ)
+    expect(errors[0]).toMatch(/Multiple choice/i)
+  })
+
+  it('auto-routes front+back JSON when Format is mcq', () => {
+    const paste = JSON.stringify([{ front: 'Q', back: 'A', tags: ['t'] }])
+    const { cards, format } = parseStudyResponse(paste, 'mcq')
+    expect(format).toBe('flashcard')
+    expect(cards).toHaveLength(1)
+    expect(cards[0].type).toBe(CARD_TYPES.FLASHCARD)
+  })
+
+  it('auto-routes blank cues to fill when Format is flashcard', () => {
+    const paste = JSON.stringify([
+      { front: 'The powerhouse of the cell is the _____.', back: 'mitochondria' },
+    ])
+    const { cards, format } = parseStudyResponse(paste, 'flashcard')
+    expect(format).toBe('fill')
+    expect(cards).toHaveLength(1)
+    expect(cards[0].type).toBe(CARD_TYPES.FILL)
+  })
+
+  it('keeps fill when front+back is ambiguous', () => {
+    const paste = JSON.stringify([{ front: 'Capital of France?', back: 'Paris' }])
+    const { cards, format, errors } = parseStudyResponse(paste, 'fill')
+    expect(format).toBe('fill')
+    expect(cards).toHaveLength(1)
+    expect(cards[0].type).toBe(CARD_TYPES.FILL)
+    expect(errors).toEqual([])
   })
 })

@@ -94,7 +94,8 @@ export function NotesPage() {
   }
 
   function handleParse() {
-    const { cards, errors } = parseStudyResponse(response, format)
+    const { cards, errors, format: resolvedFormat } = parseStudyResponse(response, format)
+    if (resolvedFormat && resolvedFormat !== format) setFormat(resolvedFormat)
     setDrafts(cards)
     setParseErrors(errors)
     setMessage(cards.length ? `Parsed ${cards.length} cards.` : '')
@@ -296,14 +297,38 @@ export function NotesPage() {
         </div>
         <div className="field">
           <label htmlFor="notes">Your notes</label>
+          <div className="notes-tips">
+            <p className="notes-tips-title">Tips for better cards</p>
+            <ul>
+              <li>
+                Don’t paste a whole PDF book — copy only the chapter or section you need into
+                this box.
+              </li>
+              <li>One topic per run; set Topic / tags so Study can filter later.</li>
+              <li>
+                Tell the LLM: “Concept questions only — no authors, publishers, or chapter
+                numbers.”
+              </li>
+              <li>
+                Match Format to the prompt you copied (Parse can also detect MCQ vs Q&amp;A
+                shape).
+              </li>
+              <li>
+                Edit drafts before Save. More tips in the{' '}
+                <Link to="/guide">Guide</Link>.
+              </li>
+            </ul>
+          </div>
           <div className="notes-import-row">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={NOTE_FILE_ACCEPT}
-              className="sr-only"
-              onChange={handleImportFile}
-            />
+            <div className="file-hitbox" aria-hidden="true">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={NOTE_FILE_ACCEPT}
+                tabIndex={-1}
+                onChange={handleImportFile}
+              />
+            </div>
             <button
               className="btn btn-secondary"
               type="button"
@@ -313,7 +338,7 @@ export function NotesPage() {
               {importing ? 'Importing…' : 'Import file'}
             </button>
             <p className="field-hint notes-import-hint">
-              .txt, .md, .docx, or .pdf
+              .txt, .md, .docx, or .pdf — prefer a short extract, not the full book
               {importSource ? ` · from ${importSource}` : ''}
             </p>
           </div>

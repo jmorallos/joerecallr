@@ -181,13 +181,15 @@ export function HomePage() {
         >
           Import JSON
         </button>
-        <input
-          ref={importRef}
-          type="file"
-          accept="application/json,.json"
-          className="sr-only"
-          onChange={handleImportFile}
-        />
+        <div className="file-hitbox" aria-hidden="true">
+          <input
+            ref={importRef}
+            type="file"
+            accept="application/json,.json"
+            tabIndex={-1}
+            onChange={handleImportFile}
+          />
+        </div>
       </form>
 
       {error && <div className="banner error">{error}</div>}

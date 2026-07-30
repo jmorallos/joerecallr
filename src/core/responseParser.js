@@ -190,10 +190,133 @@ export function parseFillResponse(text) {
   return { cards: normalized, errors }
 }
 
+/**
+ * Pull a card array from paste (same strategies as the format parsers).
+ */
+function extractCardArray(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return null
+  return (
+    tryParseJson(raw) ||
+    tryParseJsonFromFence(raw) ||
+    tryParseJsonArraySlice(raw) ||
+    tryParseJsonLines(raw)
+  )
+}
+
+function itemHasChoices(item) {
+  const choices = item?.choices ?? item?.options ?? item?.answers
+  return Array.isArray(choices) && choices.filter(Boolean).length >= 2
+}
+
+function itemFront(item) {
+  return String(item?.front ?? item?.question ?? item?.prompt ?? item?.stem ?? item?.q ?? '').trim()
+}
+
+function itemBack(item) {
+  return String(
+    item?.back ?? item?.answer ?? item?.blank ?? item?.correctAnswer ?? item?.a ?? '',
+  ).trim()
+}
+
+/**
+ * Infer card format from JSON shape.
+ * Returns 'mcq' | 'fill' | 'flashcard' | null when unclear.
+ * @param {string} text
+ * @param {'flashcard'|'mcq'|'fill'} [preferred] used when front+back QA is ambiguous
+ */
+export function detectResponseFormat(text, preferred = 'flashcard') {
+  const cards = extractCardArray(text)
+  if (!Array.isArray(cards) || cards.length === 0) return null
+
+  let mcq = 0
+  let fill = 0
+  let flash = 0
+  let qa = 0
+
+  for (const item of cards) {
+    const typeHint = String(item?.type || '').toLowerCase().replace(/_/g, '-')
+    const front = itemFront(item)
+    const back = itemBack(item)
+    const accepted = item?.acceptedAnswers ?? item?.aliases ?? item?.alternates
+    const hasAccepted = Array.isArray(accepted) && accepted.filter(Boolean).length > 0
+    const hasBlank = /_{3,}|\[\s*blank\s*\]|\(\s*\.{0,3}\s*\)/i.test(front)
+
+    if (
+      typeHint === 'mcq' ||
+      typeHint === 'multiple-choice' ||
+      typeHint === 'multiplechoice' ||
+      itemHasChoices(item)
+    ) {
+      mcq += 1
+      continue
+    }
+    if (
+      typeHint === 'fill' ||
+      typeHint === 'fill-in' ||
+      typeHint === 'fillintheblank' ||
+      hasAccepted ||
+      hasBlank
+    ) {
+      fill += 1
+      continue
+    }
+    if (typeHint === 'flashcard' || typeHint === 'flash' || typeHint === 'qa') {
+      flash += 1
+      continue
+    }
+    if (front && back) qa += 1
+  }
+
+  const half = Math.ceil(cards.length / 2)
+  if (mcq >= half) return 'mcq'
+  if (fill >= half) return 'fill'
+  if (flash >= half) return 'flashcard'
+  if (qa >= half) {
+    // Same JSON shape for flash & fill — keep the user's fill/flash choice when possible
+    if (preferred === 'fill' || preferred === 'flashcard') return preferred
+    return 'flashcard'
+  }
+  return null
+}
+
+/** @deprecated Prefer detectResponseFormat */
+export function looksLikeMcqPaste(text) {
+  return detectResponseFormat(text) === 'mcq'
+}
+
+const FORMAT_LABELS = {
+  mcq: 'Multiple choice',
+  fill: 'Fill-in',
+  flashcard: 'Flashcards',
+}
+
 export function parseStudyResponse(text, format = 'flashcard') {
-  if (format === 'mcq') return parseMcqResponse(text)
-  if (format === 'fill') return parseFillResponse(text)
-  return parseFlashcardResponse(text)
+  const detected = detectResponseFormat(text, format)
+  let effective = format
+  const notes = []
+
+  // Reroute when JSON shape clearly disagrees with Format.
+  // Ambiguous front+back keeps fill/flash preference via detectResponseFormat.
+  if (detected && detected !== format) {
+    effective = detected
+    notes.push(
+      `Paste looks like ${FORMAT_LABELS[detected]} — parsed that way. Format was updated to match.`,
+    )
+  }
+
+  const result =
+    effective === 'mcq'
+      ? parseMcqResponse(text)
+      : effective === 'fill'
+        ? parseFillResponse(text)
+        : parseFlashcardResponse(text)
+
+  return {
+    ...result,
+    format: effective,
+    errors: [...notes, ...(result.errors || [])],
+  }
 }
 
 function sanitizeJsonText(raw) {

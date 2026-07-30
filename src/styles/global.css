@@ -47,6 +47,7 @@ body,
 #root {
   min-height: 100%;
   max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -86,6 +87,7 @@ a:hover {
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  overflow-x: clip;
 }
 
 .app-shell.study-active {
@@ -113,6 +115,8 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .brand {
@@ -481,6 +485,17 @@ a:hover {
   word-break: break-word;
 }
 
+.field textarea {
+  /* Long unbroken LLM/JSON lines must not expand the page width */
+  white-space: pre-wrap;
+  overflow-x: hidden;
+  overflow-y: auto;
+  field-sizing: fixed;
+  min-height: 120px;
+  max-height: 40vh;
+  resize: vertical;
+}
+
 .field select {
   box-sizing: border-box;
 }
@@ -500,12 +515,6 @@ a:hover {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.field textarea {
-  min-height: 120px;
-  max-height: 40vh;
-  resize: vertical;
-}
-
 .notes-prompt-area {
   min-height: 100px !important;
   max-height: 28vh;
@@ -516,6 +525,22 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem 0.75rem;
+  position: relative;
+}
+
+/* Native file controls are wide; pin off-layout so they cannot expand scrollWidth */
+.file-hitbox {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .notes-import-hint {
@@ -1358,14 +1383,19 @@ a:hover {
 }
 
 .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  border: 0;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  /* File inputs ignore width and can expand page scrollWidth otherwise */
+  top: 0 !important;
+  left: 0 !important;
 }
 
 .guide-list {
@@ -1424,6 +1454,59 @@ a:hover {
 
 .guide-defs strong {
   color: var(--ink);
+}
+
+.tips-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tips-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--ink-muted);
+}
+
+.tips-list strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.notes-tips {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notes-tips-title {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.notes-tips ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.notes-tips a {
+  font-weight: 700;
 }
 
 .action-stack {

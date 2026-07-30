@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom'
-
 const STEPS = [
   {
     title: 'Create a deck',
@@ -24,6 +22,41 @@ const STEPS = [
   {
     title: 'Results & scheduling',
     body: 'During a session, use End session (save progress so far) or Restart (discard). Afterward, check Stats on the deck for history; you can clear history or reset spaced repetition separately.',
+  },
+]
+
+const TIPS = [
+  {
+    title: 'Paste focused text, not whole books',
+    body: 'Skip dumping an entire PDF. Copy only the chapter, section, or lecture notes you want to learn this week, then paste that into Notes. Smaller, relevant chunks produce better cards and fewer garbage questions about authors or tables of contents.',
+  },
+  {
+    title: 'One topic per generation',
+    body: 'Run separate prompts for separate topics (e.g. loops, then DOM). Use the Topic field and tags so you can filter those cards later in Study.',
+  },
+  {
+    title: 'Ask for concepts, not metadata',
+    body: 'In the chat with your LLM, add a line like: “Only test ideas from the notes — no chapter numbers, publishers, or author bios.” You’ll get study material instead of trivia.',
+  },
+  {
+    title: 'Match Format to the prompt',
+    body: 'If you copied an MCQ prompt, keep Format on Multiple choice (or let Parse auto-detect). Same for Flashcards and Fill-in. Matching Format keeps drafts tidy even though shape detection can reroute.',
+  },
+  {
+    title: 'Explain vs Name it',
+    body: 'Use Explain for understanding (what / why / how). Use Name it when you want short recall: terms, dates, formulas. Mix both across runs if the deck needs both.',
+  },
+  {
+    title: 'Edit before you save',
+    body: 'After Parse, delete weak drafts, fix wrong answers, and tighten tags. Saving is cheap — reviewing drafts once beats studying bad cards for weeks.',
+  },
+  {
+    title: 'Study with the schedule',
+    body: 'Prefer Due only for daily review. Use tags or Card type when you want a focused drill. Rate honestly (Again / Hard / Good / Easy) so SM-2 can space the hard ones.',
+  },
+  {
+    title: 'Back up your library',
+    body: 'Export from Home now and then (especially before clearing browser data). Import can create new decks or replace by name.',
   },
 ]
 
@@ -52,15 +85,18 @@ export function GuidePage() {
       </ol>
 
       <section className="panel stack">
-        <h2 className="guide-heading">Quick links</h2>
-        <div className="action-stack">
-          <Link className="btn" to="/">
-            Decks
-          </Link>
-          <Link className="btn btn-secondary" to="/notes">
-            Notes → cards
-          </Link>
-        </div>
+        <h2 className="guide-heading">Recommendations</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Habits that keep cards useful and sessions short.
+        </p>
+        <ul className="tips-list">
+          {TIPS.map((tip) => (
+            <li key={tip.title}>
+              <strong>{tip.title}</strong>
+              <span>{tip.body}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="panel stack">
