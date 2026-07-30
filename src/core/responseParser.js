@@ -1,0 +1,292 @@
+import { normalizeTags } from './models.js'
+
+/**
+ * Parse LLM paste into draft cards: { front, back, tags[] }
+ * Supports JSON array, JSONL, Q:/A: blocks, and markdown Q&A lines.
+ * Tolerates common ChatGPT quirks: code fences, trailing braces, prose around JSON.
+ */
+export function parseFlashcardResponse(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return { cards: [], errors: ['Paste is empty.'] }
+
+  const errors = []
+  let cards =
+    tryParseJson(raw) ||
+    tryParseJsonFromFence(raw) ||
+    tryParseJsonArraySlice(raw) ||
+    tryParseJsonLines(raw)
+
+  if (!cards || cards.length === 0) {
+    cards = tryParseQaBlocks(raw)
+  }
+
+  if (!cards || cards.length === 0) {
+    return {
+      cards: [],
+      errors: ['Could not parse flashcards. Paste JSON array or Q:/A: pairs.'],
+    }
+  }
+
+  const normalized = []
+  for (const item of cards) {
+    const front = String(item.front ?? item.question ?? item.q ?? '').trim()
+    const back = String(item.back ?? item.answer ?? item.a ?? '').trim()
+    if (!front || !back) {
+      errors.push(`Skipped incomplete card: "${front || back || '(empty)'}"`)
+      continue
+    }
+    normalized.push({
+      front,
+      back,
+      tags: normalizeTags(item.tags ?? item.tag ?? []),
+    })
+  }
+
+  if (normalized.length === 0) {
+    return { cards: [], errors: errors.length ? errors : ['No valid cards found.'] }
+  }
+
+  return { cards: normalized, errors }
+}
+
+function sanitizeJsonText(raw) {
+  return String(raw)
+    .replace(/^\uFEFF/, '')
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .trim()
+}
+
+/**
+ * Escape bare " inside JSON string values (common ChatGPT mistake).
+ * A quote closes a string only when followed by , } ] or : (after whitespace).
+ */
+export function repairUnescapedQuotes(text) {
+  let out = ''
+  let inString = false
+  let escape = false
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+
+    if (!inString) {
+      out += ch
+      if (ch === '"') inString = true
+      continue
+    }
+
+    if (escape) {
+      out += ch
+      escape = false
+      continue
+    }
+
+    if (ch === '\\') {
+      out += ch
+      escape = true
+      continue
+    }
+
+    if (ch === '"') {
+      let j = i + 1
+      while (j < text.length && /\s/.test(text[j])) j += 1
+      const next = text[j]
+      const isCloser = next === undefined || next === ',' || next === '}' || next === ']' || next === ':'
+      if (isCloser) {
+        out += '"'
+        inString = false
+      } else {
+        out += '\\"'
+      }
+      continue
+    }
+
+    out += ch
+  }
+
+  return out
+}
+
+function tryParseJson(raw) {
+  const cleaned = sanitizeJsonText(raw)
+  const sliced = stripTrailingJunk(cleaned)
+  const candidates = [
+    cleaned,
+    sliced,
+    repairUnescapedQuotes(cleaned),
+    repairUnescapedQuotes(sliced),
+  ]
+
+  for (const candidate of candidates) {
+    try {
+      const data = JSON.parse(candidate)
+      if (Array.isArray(data)) return data
+      if (data && Array.isArray(data.cards)) return data.cards
+    } catch {
+      /* try next */
+    }
+  }
+  return null
+}
+
+/** Drop trailing characters after a complete JSON value (e.g. extra `}`). */
+function stripTrailingJunk(text) {
+  const start = text.search(/[\[{]/)
+  if (start < 0) return text
+  const slice = text.slice(start)
+  const end = findMatchingEnd(slice)
+  if (end < 0) return text
+  return slice.slice(0, end + 1)
+}
+
+function findMatchingEnd(text) {
+  const open = text[0]
+  if (open !== '[' && open !== '{') return -1
+  const close = open === '[' ? ']' : '}'
+  let depth = 0
+  let inString = false
+  let escape = false
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (inString) {
+      if (escape) {
+        escape = false
+      } else if (ch === '\\') {
+        escape = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+      continue
+    }
+    if (ch === open || (open === '[' && ch === '{') || (open === '{' && ch === '[')) {
+      // track bracket depth for both array/object nesting
+      if (ch === '[' || ch === '{') depth += 1
+    }
+    if (ch === ']' || ch === '}') {
+      depth -= 1
+      if (depth === 0 && ch === close) return i
+    }
+  }
+  return -1
+}
+
+function tryParseJsonFromFence(raw) {
+  const match = raw.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (!match) return null
+  return tryParseJson(match[1]) || tryParseJsonArraySlice(match[1])
+}
+
+/** Find the first [...] array in the text, ignoring trailing junk. */
+function tryParseJsonArraySlice(raw) {
+  const cleaned = sanitizeJsonText(raw)
+  const repaired = repairUnescapedQuotes(cleaned)
+  for (const text of [repaired, cleaned]) {
+    const start = text.indexOf('[')
+    if (start < 0) continue
+    const slice = text.slice(start)
+    const end = findMatchingEnd(slice)
+    if (end < 0) continue
+    const parsed = tryParseJson(slice.slice(0, end + 1))
+    if (parsed) return parsed
+  }
+  return tryExtractLooseCardObjects(cleaned)
+}
+
+/**
+ * Last-resort scan for {"front":"...","back":"..."} objects even when JSON is broken.
+ */
+function tryExtractLooseCardObjects(raw) {
+  const items = []
+  const re =
+    /\{\s*"front"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"back"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"tags"\s*:\s*(\[[^\]]*\])/gi
+
+  // After quote repair, standard regex works; also try repaired text.
+  const repaired = repairUnescapedQuotes(raw)
+  for (const text of [repaired, raw]) {
+    re.lastIndex = 0
+    let match = re.exec(text)
+    while (match) {
+      let tags = []
+      try {
+        tags = JSON.parse(match[3])
+      } catch {
+        tags = []
+      }
+      items.push({
+        front: unescapeJsonString(match[1]),
+        back: unescapeJsonString(match[2]),
+        tags,
+      })
+      match = re.exec(text)
+    }
+    if (items.length) return items
+  }
+  return null
+}
+
+function unescapeJsonString(s) {
+  try {
+    return JSON.parse(`"${s}"`)
+  } catch {
+    return s.replace(/\\"/g, '"').replace(/\\n/g, '\n')
+  }
+}
+
+function tryParseJsonLines(raw) {
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const items = []
+  for (const line of lines) {
+    try {
+      const obj = JSON.parse(sanitizeJsonText(line))
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) items.push(obj)
+    } catch {
+      /* skip non-json lines */
+    }
+  }
+  return items.length ? items : null
+}
+
+function tryParseQaBlocks(raw) {
+  const blocks = raw.split(/\n\s*\n/)
+  const items = []
+
+  for (const block of blocks) {
+    const qMatch = block.match(/^(?:Q(?:uestion)?|Front)\s*[:.\-–—]\s*(.+)$/im)
+    const aMatch = block.match(/^(?:A(?:nswer)?|Back)\s*[:.\-–—]\s*(.+)$/im)
+    if (qMatch && aMatch) {
+      items.push({ front: qMatch[1].trim(), back: aMatch[1].trim(), tags: [] })
+      continue
+    }
+
+    const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    if (lines.length >= 2 && /^[-*•]/.test(lines[0]) === false) {
+      const maybeQ = lines[0].replace(/^\d+[\).]\s*/, '')
+      if (maybeQ.endsWith('?') || /^(what|why|how|when|where|who|define|explain)\b/i.test(maybeQ)) {
+        items.push({
+          front: maybeQ,
+          back: lines.slice(1).join(' '),
+          tags: [],
+        })
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    const lineList = raw.split(/\r?\n/)
+    for (let i = 0; i < lineList.length - 1; i += 1) {
+      const q = lineList[i].match(/^(?:Q(?:uestion)?|Front)\s*[:.\-–—]\s*(.+)$/i)
+      const a = lineList[i + 1].match(/^(?:A(?:nswer)?|Back)\s*[:.\-–—]\s*(.+)$/i)
+      if (q && a) {
+        items.push({ front: q[1].trim(), back: a[1].trim(), tags: [] })
+        i += 1
+      }
+    }
+  }
+
+  return items.length ? items : null
+}

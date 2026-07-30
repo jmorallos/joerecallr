@@ -1,0 +1,325 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton.jsx'
+import { FlashCard } from '../components/FlashCard.jsx'
+import { RatingBar } from '../components/RatingBar.jsx'
+import { Timer } from '../components/Timer.jsx'
+import { useStudyUi } from '../context/StudyUiContext.jsx'
+import { STUDY_MODES } from '../core/models.js'
+import {
+  createCardResult,
+  createSession,
+  DEFAULT_PRESSURE_SECONDS,
+  ratingFromTimeout,
+  recordCardResult,
+} from '../core/sessionEngine.js'
+import { filterDueCards } from '../core/sm2.js'
+import { getDeck, getSrsMap, listCards } from '../storage/decks.js'
+
+export function StudyPage() {
+  const { deckId } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { setStudyActive } = useStudyUi()
+  const restudyIds = location.state?.weakCardIds || null
+
+  const [deck, setDeck] = useState(null)
+  const [allCards, setAllCards] = useState([])
+  const [srsMap, setSrsMap] = useState({})
+  const [mode, setMode] = useState(STUDY_MODES.PRESSURE)
+  const [tagFilter, setTagFilter] = useState('')
+  const [dueOnly, setDueOnly] = useState(!restudyIds)
+  const [pressureSeconds, setPressureSeconds] = useState(DEFAULT_PRESSURE_SECONDS)
+  const [started, setStarted] = useState(false)
+  const [session, setSession] = useState(null)
+  const [index, setIndex] = useState(0)
+  const [flipped, setFlipped] = useState(false)
+  const [secondsLeft, setSecondsLeft] = useState(DEFAULT_PRESSURE_SECONDS)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const startedAtRef = useRef(0)
+  const lockedRef = useRef(false)
+  const sessionRef = useRef(null)
+  const indexRef = useRef(0)
+  const queueRef = useRef([])
+  const deadlineRef = useRef(0)
+
+  useEffect(() => {
+    setStudyActive(started)
+    return () => setStudyActive(false)
+  }, [started, setStudyActive])
+
+  useEffect(() => {
+    async function load() {
+      setLoading(true)
+      const d = await getDeck(deckId)
+      if (!d) {
+        setError('Deck not found')
+        setLoading(false)
+        return
+      }
+      const cards = await listCards(deckId)
+      const srs = await getSrsMap(cards.map((c) => c.id))
+      setDeck(d)
+      setAllCards(cards)
+      setSrsMap(srs)
+      setLoading(false)
+
+      if (restudyIds?.length) {
+        const byId = Object.fromEntries(cards.map((c) => [c.id, c]))
+        const pool = restudyIds.map((id) => byId[id]).filter(Boolean)
+        if (pool.length) {
+          startWithCards(pool, STUDY_MODES.PACING, DEFAULT_PRESSURE_SECONDS)
+        }
+      }
+    }
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deckId])
+
+  const tags = useMemo(() => {
+    const set = new Set()
+    allCards.forEach((c) => (c.tags || []).forEach((t) => set.add(t)))
+    return [...set].sort()
+  }, [allCards])
+
+  const queueCards = useMemo(() => {
+    if (!session) return []
+    const byId = Object.fromEntries(allCards.map((c) => [c.id, c]))
+    return session.cardIds.map((id) => byId[id]).filter(Boolean)
+  }, [session, allCards])
+
+  useEffect(() => {
+    queueRef.current = queueCards
+  }, [queueCards])
+
+  const current = queueCards[index] || null
+
+  function armCardTimer(seconds) {
+    startedAtRef.current = Date.now()
+    deadlineRef.current = Date.now() + seconds * 1000
+    setSecondsLeft(seconds)
+  }
+
+  function startWithCards(pool, studyMode, seconds) {
+    const nextSession = createSession({
+      cards: pool,
+      mode: studyMode,
+      pressureSeconds: seconds,
+      tagFilter: null,
+    })
+    sessionRef.current = nextSession
+    indexRef.current = 0
+    lockedRef.current = false
+    setSession(nextSession)
+    setIndex(0)
+    setFlipped(false)
+    setStarted(true)
+    setError('')
+    armCardTimer(nextSession.pressureSeconds)
+  }
+
+  function beginStudy() {
+    let pool = [...allCards]
+    if (dueOnly) pool = filterDueCards(pool, srsMap)
+    if (tagFilter) {
+      pool = pool.filter((c) => (c.tags || []).includes(tagFilter))
+    }
+    if (!pool.length) {
+      setError(
+        dueOnly
+          ? 'No due cards match this filter. Turn off “due only” or add cards.'
+          : 'No cards match this filter.',
+      )
+      return
+    }
+    startWithCards(pool, mode, pressureSeconds)
+  }
+
+  function advance(rating, timedOut) {
+    if (lockedRef.current) return
+    const sess = sessionRef.current
+    const idx = indexRef.current
+    const queue = queueRef.current
+    const card = queue[idx]
+    if (!sess || !card) return
+
+    lockedRef.current = true
+    const elapsedMs = Date.now() - startedAtRef.current
+    const result = createCardResult({
+      cardId: card.id,
+      rating,
+      elapsedMs,
+      timedOut,
+    })
+    const nextSession = recordCardResult(sess, result)
+    const nextIndex = idx + 1
+
+    if (nextIndex >= nextSession.cardIds.length) {
+      navigate(`/results/${deckId}`, {
+        state: { session: nextSession, cards: queue },
+        replace: true,
+      })
+      return
+    }
+
+    sessionRef.current = nextSession
+    indexRef.current = nextIndex
+    setSession(nextSession)
+    setIndex(nextIndex)
+    setFlipped(false)
+    armCardTimer(nextSession.pressureSeconds)
+    lockedRef.current = false
+  }
+
+  useEffect(() => {
+    if (!started || !session || !current || flipped) return undefined
+    if (session.mode !== STUDY_MODES.PRESSURE) return undefined
+
+    const tick = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
+      setSecondsLeft(remaining)
+      if (remaining <= 0) {
+        window.clearInterval(tick)
+        advance(ratingFromTimeout(), true)
+      }
+    }, 250)
+
+    return () => window.clearInterval(tick)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, session?.mode, session?.pressureSeconds, index, flipped, current?.id])
+
+  if (loading) return <p className="muted">Loading…</p>
+
+  if (error && !deck) {
+    return (
+      <div className="stack">
+        <div className="banner error">{error}</div>
+        <Link className="btn btn-secondary" to="/">
+          Back
+        </Link>
+      </div>
+    )
+  }
+
+  if (!started) {
+    const dueCount = filterDueCards(allCards, srsMap).length
+    return (
+      <div className="stack">
+        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
+        <div>
+          <h1 className="page-title">Study setup</h1>
+          <p className="page-sub">{deck?.name || '…'}</p>
+        </div>
+
+        {error && <div className="banner error">{error}</div>}
+
+        <section className="panel stack">
+          <div className="field">
+            <label htmlFor="mode">Mode</label>
+            <select id="mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value={STUDY_MODES.PRESSURE}>Pressure — visible countdown</option>
+              <option value={STUDY_MODES.PACING}>Pacing — track time silently</option>
+            </select>
+          </div>
+
+          {mode === STUDY_MODES.PRESSURE && (
+            <div className="field">
+              <label htmlFor="seconds">Seconds per card</label>
+              <input
+                id="seconds"
+                type="number"
+                min={5}
+                max={120}
+                value={pressureSeconds}
+                onChange={(e) =>
+                  setPressureSeconds(Number(e.target.value) || DEFAULT_PRESSURE_SECONDS)
+                }
+              />
+            </div>
+          )}
+
+          <div className="field">
+            <label htmlFor="tag">Tag filter (optional)</label>
+            <select
+              id="tag"
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+            >
+              <option value="">All tags</option>
+              {tags.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label className="row" style={{ gap: '0.5rem' }}>
+            <input
+              type="checkbox"
+              checked={dueOnly}
+              onChange={(e) => setDueOnly(e.target.checked)}
+            />
+            Due cards only ({dueCount} of {allCards.length})
+          </label>
+
+          <button
+            type="button"
+            className="btn mobile-full"
+            onClick={beginStudy}
+            disabled={allCards.length === 0}
+          >
+            Start session
+          </button>
+          <Link className="btn btn-secondary mobile-full" to={`/decks/${deckId}`}>
+            Edit deck
+          </Link>
+        </section>
+      </div>
+    )
+  }
+
+  if (!current) {
+    return <p className="muted">Loading session…</p>
+  }
+
+  return (
+    <div className="study-shell">
+      <div className="study-progress">
+        <span>
+          {index + 1} / {queueCards.length}
+        </span>
+        <Timer
+          secondsLeft={secondsLeft}
+          mode={session.mode}
+          visible={session.mode === STUDY_MODES.PRESSURE && !flipped}
+        />
+      </div>
+
+      {(current.tags || []).length > 0 && (
+        <div className="tag-row">
+          {current.tags.map((t) => (
+            <span key={t} className="tag">
+              {t}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <FlashCard
+        front={current.front}
+        back={current.back}
+        flipped={flipped}
+        onFlip={() => setFlipped(true)}
+      />
+
+      {flipped ? (
+        <RatingBar onRate={(rating) => advance(rating, false)} />
+      ) : (
+        <p className="muted study-hint">Flip the card, then rate yourself.</p>
+      )}
+    </div>
+  )
+}
