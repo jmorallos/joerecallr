@@ -7,7 +7,7 @@ const STEPS = [
   },
   {
     title: 'Add cards (manual or from notes)',
-    body: 'On Notes, paste or import a .txt / .md / .docx / .pdf, pick Flashcards or Multiple choice, Answer style (Explain vs Name it), and coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
+    body: 'On Notes, paste or import a .txt / .md / .docx / .pdf, pick Flashcards, Multiple choice, or Fill-in, Answer style (Explain vs Name it), and coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
   },
   {
     title: 'Tip for AI replies',
@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: 'Study setup',
-    body: 'Open Study on a deck. Choose Pressure (visible countdown; timeout counts as Struggled) or Pacing (time tracked silently). Flashcards: flip then rate. MCQs: tap A–D — correct maps to Got it, wrong to Struggled. Optionally filter by tag and study due cards only.',
+    body: 'Open Study on a deck. Choose Pressure or Pacing, then Card type (Mixed, Flashcards, MCQ, or Fill-in), optional tag filter, and due-only. Flashcards: flip then rate. MCQs: tap A–D. Fill-in: type the answer — correct maps to Got it, wrong to Struggled.',
   },
   {
     title: 'During a session',

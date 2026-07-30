@@ -1,4 +1,4 @@
-import { CARD_TYPES, normalizeChoices, normalizeTags } from './models.js'
+import { CARD_TYPES, normalizeAcceptedAnswers, normalizeChoices, normalizeTags } from './models.js'
 
 /**
  * Parse LLM paste into draft cards: { front, back, tags[] }
@@ -133,8 +133,67 @@ export function parseMcqResponse(text) {
   return { cards: normalized, errors }
 }
 
+/**
+ * Parse LLM paste into fill-in-the-blank drafts:
+ * { type, front, back, acceptedAnswers[], tags[] }
+ */
+export function parseFillResponse(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return { cards: [], errors: ['Paste is empty.'] }
+
+  const errors = []
+  let cards =
+    tryParseJson(raw) ||
+    tryParseJsonFromFence(raw) ||
+    tryParseJsonArraySlice(raw) ||
+    tryParseJsonLines(raw)
+
+  if (!cards || cards.length === 0) {
+    cards = tryParseQaBlocks(raw)
+  }
+
+  if (!cards || cards.length === 0) {
+    return {
+      cards: [],
+      errors: [
+        'Could not parse fill-in cards. Paste a JSON array with front and back (answer).',
+      ],
+    }
+  }
+
+  const normalized = []
+  for (const item of cards) {
+    const front = String(item.front ?? item.question ?? item.prompt ?? item.q ?? '').trim()
+    const back = String(
+      item.back ?? item.answer ?? item.blank ?? item.correctAnswer ?? item.a ?? '',
+    ).trim()
+    if (!front || !back) {
+      errors.push(`Skipped incomplete fill card: "${front || back || '(empty)'}"`)
+      continue
+    }
+    normalized.push({
+      type: CARD_TYPES.FILL,
+      front,
+      back,
+      acceptedAnswers: normalizeAcceptedAnswers(
+        item.acceptedAnswers ?? item.aliases ?? item.alternates ?? [],
+        back,
+      ),
+      tags: normalizeTags(item.tags ?? item.tag ?? []),
+    })
+  }
+
+  if (normalized.length === 0) {
+    return { cards: [], errors: errors.length ? errors : ['No valid fill cards found.'] }
+  }
+
+  return { cards: normalized, errors }
+}
+
 export function parseStudyResponse(text, format = 'flashcard') {
-  return format === 'mcq' ? parseMcqResponse(text) : parseFlashcardResponse(text)
+  if (format === 'mcq') return parseMcqResponse(text)
+  if (format === 'fill') return parseFillResponse(text)
+  return parseFlashcardResponse(text)
 }
 
 function sanitizeJsonText(raw) {

@@ -3,8 +3,10 @@ import {
   createCard,
   createDeck,
   createSrsState,
+  normalizeAcceptedAnswers,
   normalizeChoices,
   normalizeTags,
+  resolveCardType,
 } from '../core/models.js'
 import { applySm2 } from '../core/sm2.js'
 import { db } from './db.js'
@@ -85,10 +87,8 @@ export async function updateCard(cardId, patch) {
 
   const nextType =
     patch.type !== undefined
-      ? patch.type === CARD_TYPES.MCQ
-        ? CARD_TYPES.MCQ
-        : CARD_TYPES.FLASHCARD
-      : card.type || CARD_TYPES.FLASHCARD
+      ? resolveCardType(patch.type)
+      : resolveCardType(card.type)
 
   const updated = {
     ...card,
@@ -112,9 +112,18 @@ export async function updateCard(cardId, patch) {
     updated.choices = choices
     updated.correctIndex = correctIndex
     updated.back = choices[correctIndex] || updated.back
+    delete updated.acceptedAnswers
+  } else if (nextType === CARD_TYPES.FILL) {
+    delete updated.choices
+    delete updated.correctIndex
+    updated.acceptedAnswers = normalizeAcceptedAnswers(
+      patch.acceptedAnswers !== undefined ? patch.acceptedAnswers : card.acceptedAnswers,
+      updated.back,
+    )
   } else {
     delete updated.choices
     delete updated.correctIndex
+    delete updated.acceptedAnswers
   }
 
   await db.transaction('rw', db.cards, db.decks, async () => {

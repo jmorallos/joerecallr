@@ -14,6 +14,13 @@ export const STUDY_MODES = {
 export const CARD_TYPES = {
   FLASHCARD: 'flashcard',
   MCQ: 'mcq',
+  FILL: 'fill',
+}
+
+export function resolveCardType(type) {
+  if (type === CARD_TYPES.MCQ) return CARD_TYPES.MCQ
+  if (type === CARD_TYPES.FILL) return CARD_TYPES.FILL
+  return CARD_TYPES.FLASHCARD
 }
 
 export function createDeck(name = 'Untitled deck') {
@@ -34,9 +41,10 @@ export function createCard({
   tags = [],
   choices = [],
   correctIndex = 0,
+  acceptedAnswers = [],
 }) {
   const now = Date.now()
-  const cardType = type === CARD_TYPES.MCQ ? CARD_TYPES.MCQ : CARD_TYPES.FLASHCARD
+  const cardType = resolveCardType(type)
   const card = {
     id: createId(),
     deckId,
@@ -57,6 +65,8 @@ export function createCard({
     card.choices = normalizedChoices
     card.correctIndex = idx
     card.back = normalizedChoices[idx] || card.back
+  } else if (cardType === CARD_TYPES.FILL) {
+    card.acceptedAnswers = normalizeAcceptedAnswers(acceptedAnswers, card.back)
   }
 
   return card
@@ -64,6 +74,10 @@ export function createCard({
 
 export function isMcq(card) {
   return card?.type === CARD_TYPES.MCQ
+}
+
+export function isFill(card) {
+  return card?.type === CARD_TYPES.FILL
 }
 
 export function createSrsState(cardId) {
@@ -94,6 +108,46 @@ export function normalizeTags(tags) {
 export function normalizeChoices(choices) {
   if (!Array.isArray(choices)) return []
   return choices.map((c) => String(c).trim()).filter(Boolean).slice(0, 6)
+}
+
+/** Lowercase + collapse whitespace for typed-answer comparison. */
+export function normalizeAnswerText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Alternate acceptable answers (display form preserved).
+ * Excludes duplicates of the primary answer after normalization.
+ */
+export function normalizeAcceptedAnswers(list, primary = '') {
+  const primaryKey = normalizeAnswerText(primary)
+  const seen = new Set(primaryKey ? [primaryKey] : [])
+  const result = []
+  const raw = Array.isArray(list) ? list : String(list || '').split(',')
+  for (const item of raw) {
+    const text = String(item).trim()
+    if (!text) continue
+    const key = normalizeAnswerText(text)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    result.push(text)
+  }
+  return result.slice(0, 8)
+}
+
+export function getFillAnswerList(card) {
+  const primary = String(card?.back || '').trim()
+  const alts = normalizeAcceptedAnswers(card?.acceptedAnswers, primary)
+  return primary ? [primary, ...alts] : alts
+}
+
+export function checkFillAnswer(input, card) {
+  const guess = normalizeAnswerText(input)
+  if (!guess) return false
+  return getFillAnswerList(card).some((answer) => normalizeAnswerText(answer) === guess)
 }
 
 /** Shuffle choices for study; returns display options + correct display index. */

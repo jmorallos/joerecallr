@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ANSWER_STYLES,
+  buildFillPrompt,
   buildFlashcardPrompt,
   buildMcqPrompt,
   COVERAGE_MODES,
@@ -58,9 +59,9 @@ export function NotesPage() {
   const prompt = useMemo(() => {
     if (!notes.trim()) return ''
     const opts = { topic, coverage, answerStyle }
-    return format === 'mcq'
-      ? buildMcqPrompt(notes, opts)
-      : buildFlashcardPrompt(notes, opts)
+    if (format === 'mcq') return buildMcqPrompt(notes, opts)
+    if (format === 'fill') return buildFillPrompt(notes, opts)
+    return buildFlashcardPrompt(notes, opts)
   }, [notes, topic, coverage, answerStyle, format])
 
   async function copyPrompt() {
@@ -168,7 +169,7 @@ export function NotesPage() {
           <span className="field-label" id="format-label">
             Format
           </span>
-          <div className="choice-grid" role="radiogroup" aria-labelledby="format-label">
+          <div className="choice-grid choice-grid-3" role="radiogroup" aria-labelledby="format-label">
             <button
               type="button"
               role="radio"
@@ -196,6 +197,20 @@ export function NotesPage() {
               }}
             >
               Multiple choice
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={format === 'fill'}
+              className={`choice-chip${format === 'fill' ? ' active' : ''}`}
+              onClick={() => {
+                setFormat('fill')
+                setDrafts([])
+                setParseErrors([])
+                setMessage('')
+              }}
+            >
+              Fill-in
             </button>
           </div>
         </div>
@@ -333,7 +348,9 @@ export function NotesPage() {
             placeholder={
               format === 'mcq'
                 ? 'Paste JSON array with front, choices, correctIndex…'
-                : 'Paste JSON array like [{"front":"...","back":"...","tags":["..."]}]'
+                : format === 'fill'
+                  ? 'Paste JSON array with front, back, optional acceptedAnswers…'
+                  : 'Paste JSON array like [{"front":"...","back":"...","tags":["..."]}]'
             }
           />
         </div>
@@ -405,7 +422,11 @@ export function NotesPage() {
                 <details>
                   <summary className="draft-preview-summary">
                     <span className="tag">
-                      {card.type === CARD_TYPES.MCQ ? 'MCQ' : 'Flashcard'}
+                      {card.type === CARD_TYPES.MCQ
+                        ? 'MCQ'
+                        : card.type === CARD_TYPES.FILL
+                          ? 'Fill-in'
+                          : 'Flashcard'}
                     </span>
                     <span className="draft-preview-front">
                       {card.front || '(empty front)'}
@@ -414,7 +435,11 @@ export function NotesPage() {
                   <div className="draft-preview-body stack" style={{ gap: '0.55rem' }}>
                     <div className="field">
                       <label htmlFor={`draft-front-${i}`}>
-                        {card.type === CARD_TYPES.MCQ ? 'Question' : 'Front'}
+                        {card.type === CARD_TYPES.MCQ
+                          ? 'Question'
+                          : card.type === CARD_TYPES.FILL
+                            ? 'Prompt / blank'
+                            : 'Front'}
                       </label>
                       <textarea
                         id={`draft-front-${i}`}
@@ -450,15 +475,39 @@ export function NotesPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="field">
-                        <label htmlFor={`draft-back-${i}`}>Back</label>
-                        <textarea
-                          id={`draft-back-${i}`}
-                          value={card.back || ''}
-                          onChange={(e) => updateDraft(i, { back: e.target.value })}
-                          style={{ minHeight: 72, maxHeight: '16vh' }}
-                        />
-                      </div>
+                      <>
+                        <div className="field">
+                          <label htmlFor={`draft-back-${i}`}>
+                            {card.type === CARD_TYPES.FILL ? 'Answer' : 'Back'}
+                          </label>
+                          <textarea
+                            id={`draft-back-${i}`}
+                            value={card.back || ''}
+                            onChange={(e) => updateDraft(i, { back: e.target.value })}
+                            style={{ minHeight: 72, maxHeight: '16vh' }}
+                          />
+                        </div>
+                        {card.type === CARD_TYPES.FILL && (
+                          <div className="field">
+                            <label htmlFor={`draft-alts-${i}`}>
+                              Also accepted (comma-separated)
+                            </label>
+                            <input
+                              id={`draft-alts-${i}`}
+                              value={(card.acceptedAnswers || []).join(', ')}
+                              onChange={(e) =>
+                                updateDraft(i, {
+                                  acceptedAnswers: e.target.value
+                                    .split(',')
+                                    .map((t) => t.trim())
+                                    .filter(Boolean),
+                                })
+                              }
+                              placeholder="optional aliases"
+                            />
+                          </div>
+                        )}
+                      </>
                     )}
                     <div className="field">
                       <label htmlFor={`draft-tags-${i}`}>Tags (comma-separated)</label>

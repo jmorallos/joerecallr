@@ -5,6 +5,7 @@ import {
   createSrsState,
   normalizeChoices,
   normalizeTags,
+  resolveCardType,
 } from '../core/models.js'
 import { db } from './db.js'
 import { getDeck, getSrsMap, listCards } from './decks.js'
@@ -41,6 +42,9 @@ export async function exportDeckBundle(deckId, { includeSrs = true } = {}) {
       if (row.type === CARD_TYPES.MCQ) {
         row.choices = card.choices || []
         row.correctIndex = card.correctIndex ?? 0
+      }
+      if (row.type === CARD_TYPES.FILL && (card.acceptedAnswers || []).length) {
+        row.acceptedAnswers = card.acceptedAnswers
       }
       if (includeSrs && srsMap[card.id]) {
         const s = srsMap[card.id]
@@ -91,8 +95,7 @@ export async function importDeckBundle(raw) {
   for (const item of incoming) {
     const front = String(item.front || '').trim()
     if (!front) continue
-    const type =
-      item.type === CARD_TYPES.MCQ ? CARD_TYPES.MCQ : CARD_TYPES.FLASHCARD
+    const type = resolveCardType(item.type)
     const card = createCard({
       deckId: deck.id,
       type,
@@ -101,6 +104,7 @@ export async function importDeckBundle(raw) {
       tags: normalizeTags(item.tags),
       choices: type === CARD_TYPES.MCQ ? normalizeChoices(item.choices || []) : [],
       correctIndex: item.correctIndex,
+      acceptedAnswers: item.acceptedAnswers,
     })
     // Stable-ish ids from export optional; always new ids via createCard
     cards.push(card)

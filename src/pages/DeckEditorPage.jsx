@@ -4,7 +4,7 @@ import { EditableTitle } from '../components/EditableTitle.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { OverflowMenu } from '../components/OverflowMenu.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
-import { CARD_TYPES, isMcq } from '../core/models.js'
+import { CARD_TYPES, isFill, isMcq } from '../core/models.js'
 import {
   addCard,
   deleteCard,
@@ -30,6 +30,7 @@ export function DeckEditorPage() {
   const [back, setBack] = useState('')
   const [choices, setChoices] = useState([...EMPTY_CHOICES])
   const [correctIndex, setCorrectIndex] = useState(0)
+  const [acceptedAnswers, setAcceptedAnswers] = useState('')
   const [tags, setTags] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
@@ -96,6 +97,7 @@ export function DeckEditorPage() {
     setBack('')
     setChoices([...EMPTY_CHOICES])
     setCorrectIndex(0)
+    setAcceptedAnswers('')
     setTags('')
     setEditingId(null)
   }
@@ -107,7 +109,13 @@ export function DeckEditorPage() {
 
   function startEdit(card) {
     setEditingId(card.id)
-    setCardType(isMcq(card) ? CARD_TYPES.MCQ : CARD_TYPES.FLASHCARD)
+    setCardType(
+      isMcq(card)
+        ? CARD_TYPES.MCQ
+        : isFill(card)
+          ? CARD_TYPES.FILL
+          : CARD_TYPES.FLASHCARD,
+    )
     setFront(card.front)
     setBack(card.back)
     if (isMcq(card)) {
@@ -117,9 +125,11 @@ export function DeckEditorPage() {
       })
       setChoices(next)
       setCorrectIndex(Number(card.correctIndex) || 0)
+      setAcceptedAnswers('')
     } else {
       setChoices([...EMPTY_CHOICES])
       setCorrectIndex(0)
+      setAcceptedAnswers((card.acceptedAnswers || []).join(', '))
     }
     setTags((card.tags || []).join(', '))
     setModalOpen(true)
@@ -151,6 +161,16 @@ export function DeckEditorPage() {
         front,
         choices: cleaned,
         correctIndex: idx,
+        tags,
+      }
+      if (editingId) await updateCard(editingId, draft)
+      else await addCard(deckId, draft)
+    } else if (cardType === CARD_TYPES.FILL) {
+      const draft = {
+        type: CARD_TYPES.FILL,
+        front,
+        back,
+        acceptedAnswers,
         tags,
       }
       if (editingId) await updateCard(editingId, draft)
@@ -230,7 +250,9 @@ export function DeckEditorPage() {
             <div className="card-item-main">
               <div className="card-item-text">
                 <div className="tag-row" style={{ marginBottom: '0.35rem' }}>
-                  <span className="tag">{isMcq(card) ? 'MCQ' : 'Flashcard'}</span>
+                  <span className="tag">
+                    {isMcq(card) ? 'MCQ' : isFill(card) ? 'Fill-in' : 'Flashcard'}
+                  </span>
                   <span className="tag">{formatDueLabel(srsMap[card.id]?.dueAt)}</span>
                 </div>
                 <h3>{card.front}</h3>
@@ -247,6 +269,11 @@ export function DeckEditorPage() {
                   </ol>
                 ) : (
                   <p>{card.back}</p>
+                )}
+                {isFill(card) && (card.acceptedAnswers || []).length > 0 && (
+                  <p className="field-hint" style={{ marginTop: '0.35rem' }}>
+                    Also: {(card.acceptedAnswers || []).join(' · ')}
+                  </p>
                 )}
                 {(card.tags || []).length > 0 && (
                   <div className="tag-row" style={{ marginTop: '0.55rem' }}>
@@ -311,7 +338,7 @@ export function DeckEditorPage() {
             <span className="field-label" id="card-type-label">
               Type
             </span>
-            <div className="choice-grid" role="radiogroup" aria-labelledby="card-type-label">
+            <div className="choice-grid choice-grid-3" role="radiogroup" aria-labelledby="card-type-label">
               <button
                 type="button"
                 role="radio"
@@ -330,31 +357,66 @@ export function DeckEditorPage() {
               >
                 Multiple choice
               </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cardType === CARD_TYPES.FILL}
+                className={`choice-chip${cardType === CARD_TYPES.FILL ? ' active' : ''}`}
+                onClick={() => setCardType(CARD_TYPES.FILL)}
+              >
+                Fill-in
+              </button>
             </div>
           </div>
 
           <div className="field">
-            <label htmlFor="front">{cardType === CARD_TYPES.MCQ ? 'Question' : 'Front'}</label>
+            <label htmlFor="front">
+              {cardType === CARD_TYPES.MCQ
+                ? 'Question'
+                : cardType === CARD_TYPES.FILL
+                  ? 'Prompt / blank'
+                  : 'Front'}
+            </label>
             <textarea
               id="front"
               value={front}
               onChange={(e) => setFront(e.target.value)}
               required
+              placeholder={
+                cardType === CARD_TYPES.FILL
+                  ? 'e.g. The powerhouse of the cell is the _____'
+                  : undefined
+              }
               style={{ minHeight: 80, maxHeight: '18vh' }}
             />
           </div>
 
-          {cardType === CARD_TYPES.FLASHCARD ? (
-            <div className="field">
-              <label htmlFor="back">Back</label>
-              <textarea
-                id="back"
-                value={back}
-                onChange={(e) => setBack(e.target.value)}
-                required
-                style={{ minHeight: 80, maxHeight: '18vh' }}
-              />
-            </div>
+          {cardType === CARD_TYPES.FLASHCARD || cardType === CARD_TYPES.FILL ? (
+            <>
+              <div className="field">
+                <label htmlFor="back">
+                  {cardType === CARD_TYPES.FILL ? 'Answer' : 'Back'}
+                </label>
+                <textarea
+                  id="back"
+                  value={back}
+                  onChange={(e) => setBack(e.target.value)}
+                  required
+                  style={{ minHeight: 80, maxHeight: '18vh' }}
+                />
+              </div>
+              {cardType === CARD_TYPES.FILL && (
+                <div className="field">
+                  <label htmlFor="accepted">Also accepted (comma-separated)</label>
+                  <input
+                    id="accepted"
+                    value={acceptedAnswers}
+                    onChange={(e) => setAcceptedAnswers(e.target.value)}
+                    placeholder="optional aliases / spellings"
+                  />
+                </div>
+              )}
+            </>
           ) : (
             <div className="stack" style={{ gap: '0.55rem' }}>
               {choices.map((choice, i) => (

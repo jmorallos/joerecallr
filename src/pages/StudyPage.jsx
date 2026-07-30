@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
+import { FillPrompt } from '../components/FillPrompt.jsx'
 import { FlashCard } from '../components/FlashCard.jsx'
 import { McqPrompt } from '../components/McqPrompt.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { RatingBar } from '../components/RatingBar.jsx'
 import { Timer } from '../components/Timer.jsx'
 import { useStudyUi } from '../context/StudyUiContext.jsx'
-import { isMcq, RATINGS, shuffleMcqChoices, STUDY_MODES } from '../core/models.js'
+import {
+  CARD_TYPES,
+  checkFillAnswer,
+  isFill,
+  isMcq,
+  RATINGS,
+  shuffleMcqChoices,
+  STUDY_MODES,
+} from '../core/models.js'
 import {
   createCardResult,
   createSession,
@@ -21,6 +30,20 @@ import { filterDueCards } from '../core/sm2.js'
 import { applySessionRatings, getDeck, getSrsMap, listCards } from '../storage/decks.js'
 import { saveSession } from '../storage/sessions.js'
 
+const TYPE_FILTERS = {
+  ALL: 'all',
+  FLASHCARD: CARD_TYPES.FLASHCARD,
+  MCQ: CARD_TYPES.MCQ,
+  FILL: CARD_TYPES.FILL,
+}
+
+function filterByCardType(cards, typeFilter) {
+  if (!typeFilter || typeFilter === TYPE_FILTERS.ALL) return cards
+  if (typeFilter === TYPE_FILTERS.MCQ) return cards.filter((c) => isMcq(c))
+  if (typeFilter === TYPE_FILTERS.FILL) return cards.filter((c) => isFill(c))
+  return cards.filter((c) => !isMcq(c) && !isFill(c))
+}
+
 export function StudyPage() {
   const { deckId } = useParams()
   const navigate = useNavigate()
@@ -33,6 +56,7 @@ export function StudyPage() {
   const [srsMap, setSrsMap] = useState({})
   const [mode, setMode] = useState(STUDY_MODES.PRESSURE)
   const [tagFilter, setTagFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState(TYPE_FILTERS.ALL)
   const [dueOnly, setDueOnly] = useState(!restudyIds)
   const [pressureSeconds, setPressureSeconds] = useState(DEFAULT_PRESSURE_SECONDS)
   const [started, setStarted] = useState(false)
@@ -43,6 +67,8 @@ export function StudyPage() {
   const [mcqBundle, setMcqBundle] = useState(null)
   const [selectedIndex, setSelectedIndex] = useState(null)
   const [mcqRevealed, setMcqRevealed] = useState(false)
+  const [fillRevealed, setFillRevealed] = useState(false)
+  const [fillCorrect, setFillCorrect] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_PRESSURE_SECONDS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -95,6 +121,31 @@ export function StudyPage() {
     return [...set].sort()
   }, [allCards])
 
+  const typeCounts = useMemo(() => {
+    let flashcard = 0
+    let mcq = 0
+    let fill = 0
+    for (const card of allCards) {
+      if (isMcq(card)) mcq += 1
+      else if (isFill(card)) fill += 1
+      else flashcard += 1
+    }
+    return { flashcard, mcq, fill, all: allCards.length }
+  }, [allCards])
+
+  const setupPool = useMemo(() => {
+    let pool = filterByCardType(allCards, typeFilter)
+    if (tagFilter) {
+      pool = pool.filter((c) => (c.tags || []).includes(tagFilter))
+    }
+    return pool
+  }, [allCards, typeFilter, tagFilter])
+
+  const dueInSetup = useMemo(
+    () => filterDueCards(setupPool, srsMap).length,
+    [setupPool, srsMap],
+  )
+
   const queueCards = useMemo(() => {
     if (!session) return []
     const byId = Object.fromEntries(allCards.map((c) => [c.id, c]))
@@ -107,22 +158,25 @@ export function StudyPage() {
 
   const current = queueCards[index] || null
   const currentIsMcq = isMcq(current)
-  const waitingForAnswer = currentIsMcq ? !mcqRevealed : !revealed
+  const currentIsFill = isFill(current)
+  const waitingForAnswer = currentIsMcq
+    ? !mcqRevealed
+    : currentIsFill
+      ? !fillRevealed
+      : !revealed
 
   useEffect(() => {
     if (!current) return
+    setFlipped(false)
+    setRevealed(false)
+    setSelectedIndex(null)
+    setMcqRevealed(false)
+    setFillRevealed(false)
+    setFillCorrect(false)
     if (isMcq(current)) {
       setMcqBundle(shuffleMcqChoices(current))
-      setSelectedIndex(null)
-      setMcqRevealed(false)
-      setFlipped(false)
-      setRevealed(false)
     } else {
       setMcqBundle(null)
-      setSelectedIndex(null)
-      setMcqRevealed(false)
-      setFlipped(false)
-      setRevealed(false)
     }
   }, [current?.id])
 
@@ -152,6 +206,8 @@ export function StudyPage() {
     setFlipped(false)
     setRevealed(false)
     setMcqRevealed(false)
+    setFillRevealed(false)
+    setFillCorrect(false)
     setSelectedIndex(null)
     setStarted(true)
     setError('')
@@ -203,15 +259,12 @@ export function StudyPage() {
   }
 
   function beginStudy() {
-    let pool = [...allCards]
+    let pool = [...setupPool]
     if (dueOnly) pool = filterDueCards(pool, srsMap)
-    if (tagFilter) {
-      pool = pool.filter((c) => (c.tags || []).includes(tagFilter))
-    }
     if (!pool.length) {
       setError(
         dueOnly
-          ? 'No due cards match this filter. Turn off “due only” or add cards.'
+          ? 'No due cards match this filter. Turn off “due only” or widen the type/tag filter.'
           : 'No cards match this filter.',
       )
       return
@@ -250,6 +303,8 @@ export function StudyPage() {
     setFlipped(false)
     setRevealed(false)
     setMcqRevealed(false)
+    setFillRevealed(false)
+    setFillCorrect(false)
     setSelectedIndex(null)
     armCardTimer(nextSession.pressureSeconds)
     lockedRef.current = false
@@ -263,6 +318,16 @@ export function StudyPage() {
     window.setTimeout(() => {
       advance(correct ? RATINGS.GOT_IT : RATINGS.STRUGGLED, false)
     }, 900)
+  }
+
+  function handleFillSubmit(value) {
+    if (fillRevealed || lockedRef.current || !current) return
+    const correct = checkFillAnswer(value, current)
+    setFillCorrect(correct)
+    setFillRevealed(true)
+    window.setTimeout(() => {
+      advance(correct ? RATINGS.GOT_IT : RATINGS.STRUGGLED, false)
+    }, 1100)
   }
 
   useEffect(() => {
@@ -314,7 +379,6 @@ export function StudyPage() {
   }
 
   if (!started) {
-    const dueCount = filterDueCards(allCards, srsMap).length
     return (
       <div className="stack">
         <BackButton to={`/decks/${deckId}`} label="Back to deck" />
@@ -351,6 +415,58 @@ export function StudyPage() {
           )}
 
           <div className="field">
+            <span className="field-label" id="type-filter-label">
+              Card type
+            </span>
+            <div
+              className="choice-grid"
+              role="radiogroup"
+              aria-labelledby="type-filter-label"
+            >
+              {[
+                {
+                  value: TYPE_FILTERS.ALL,
+                  label: `Mixed (${typeCounts.all})`,
+                  disabled: typeCounts.all === 0,
+                },
+                {
+                  value: TYPE_FILTERS.FLASHCARD,
+                  label: `Flashcards (${typeCounts.flashcard})`,
+                  disabled: typeCounts.flashcard === 0,
+                },
+                {
+                  value: TYPE_FILTERS.MCQ,
+                  label: `MCQ (${typeCounts.mcq})`,
+                  disabled: typeCounts.mcq === 0,
+                },
+                {
+                  value: TYPE_FILTERS.FILL,
+                  label: `Fill-in (${typeCounts.fill})`,
+                  disabled: typeCounts.fill === 0,
+                },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={typeFilter === opt.value}
+                  className={`choice-chip${typeFilter === opt.value ? ' active' : ''}`}
+                  onClick={() => {
+                    setTypeFilter(opt.value)
+                    setError('')
+                  }}
+                  disabled={opt.disabled}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="field-hint">
+              Mix all types, or focus flashcards, MCQ, or fill-in-the-blank this session.
+            </p>
+          </div>
+
+          <div className="field">
             <label htmlFor="tag">Tag filter (optional)</label>
             <select
               id="tag"
@@ -372,14 +488,14 @@ export function StudyPage() {
               checked={dueOnly}
               onChange={(e) => setDueOnly(e.target.checked)}
             />
-            Due cards only ({dueCount} of {allCards.length})
+            Due cards only ({dueInSetup} of {setupPool.length})
           </label>
 
           <button
             type="button"
             className="btn mobile-full"
             onClick={beginStudy}
-            disabled={allCards.length === 0}
+            disabled={setupPool.length === 0}
           >
             Start session
           </button>
@@ -483,6 +599,25 @@ export function StudyPage() {
             onSelect={handleMcqSelect}
           />
           {!mcqRevealed && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              onClick={() => advance(RATINGS.SKIP, false)}
+            >
+              Skip
+            </button>
+          )}
+        </>
+      ) : currentIsFill ? (
+        <>
+          <FillPrompt
+            front={current.front}
+            answerCard={current}
+            revealed={fillRevealed}
+            wasCorrect={fillCorrect}
+            onSubmit={handleFillSubmit}
+          />
+          {!fillRevealed && (
             <button
               type="button"
               className="btn btn-secondary btn-block"
