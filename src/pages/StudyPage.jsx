@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
 import { FlashCard } from '../components/FlashCard.jsx'
 import { McqPrompt } from '../components/McqPrompt.jsx'
-import { OverflowMenu } from '../components/OverflowMenu.jsx'
+import { Modal } from '../components/Modal.jsx'
 import { RatingBar } from '../components/RatingBar.jsx'
 import { Timer } from '../components/Timer.jsx'
 import { useStudyUi } from '../context/StudyUiContext.jsx'
@@ -36,12 +36,14 @@ export function StudyPage() {
   const [session, setSession] = useState(null)
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [revealed, setRevealed] = useState(false)
   const [mcqBundle, setMcqBundle] = useState(null)
   const [selectedIndex, setSelectedIndex] = useState(null)
   const [mcqRevealed, setMcqRevealed] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_PRESSURE_SECONDS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [endConfirmOpen, setEndConfirmOpen] = useState(false)
 
   const startedAtRef = useRef(0)
   const lockedRef = useRef(false)
@@ -102,7 +104,7 @@ export function StudyPage() {
 
   const current = queueCards[index] || null
   const currentIsMcq = isMcq(current)
-  const waitingForAnswer = currentIsMcq ? !mcqRevealed : !flipped
+  const waitingForAnswer = currentIsMcq ? !mcqRevealed : !revealed
 
   useEffect(() => {
     if (!current) return
@@ -111,10 +113,13 @@ export function StudyPage() {
       setSelectedIndex(null)
       setMcqRevealed(false)
       setFlipped(false)
+      setRevealed(false)
     } else {
       setMcqBundle(null)
       setSelectedIndex(null)
       setMcqRevealed(false)
+      setFlipped(false)
+      setRevealed(false)
     }
   }, [current?.id])
 
@@ -142,6 +147,7 @@ export function StudyPage() {
     setSession(nextSession)
     setIndex(0)
     setFlipped(false)
+    setRevealed(false)
     setMcqRevealed(false)
     setSelectedIndex(null)
     setStarted(true)
@@ -153,6 +159,7 @@ export function StudyPage() {
     const sess = sessionRef.current
     const queue = queueRef.current
     if (!sess) return
+    setEndConfirmOpen(false)
     lockedRef.current = true
     endSessionCleanly()
     navigate(`/results/${deckId}`, {
@@ -228,6 +235,7 @@ export function StudyPage() {
     setSession(nextSession)
     setIndex(nextIndex)
     setFlipped(false)
+    setRevealed(false)
     setMcqRevealed(false)
     setSelectedIndex(null)
     armCardTimer(nextSession.pressureSeconds)
@@ -245,7 +253,17 @@ export function StudyPage() {
   }
 
   useEffect(() => {
-    if (!started || !session || !current || !waitingForAnswer) return undefined
+    if (!endConfirmOpen) return undefined
+    const pausedAt = Date.now()
+    return () => {
+      deadlineRef.current += Date.now() - pausedAt
+    }
+  }, [endConfirmOpen])
+
+  useEffect(() => {
+    if (!started || !session || !current || !waitingForAnswer || endConfirmOpen) {
+      return undefined
+    }
     if (session.mode !== STUDY_MODES.PRESSURE) return undefined
 
     const tick = window.setInterval(() => {
@@ -266,6 +284,7 @@ export function StudyPage() {
     index,
     waitingForAnswer,
     current?.id,
+    endConfirmOpen,
   ])
 
   if (loading) return <p className="muted">Loading…</p>
@@ -369,30 +388,66 @@ export function StudyPage() {
         <span>
           {index + 1} / {queueCards.length}
         </span>
-        <div className="study-progress-right">
-          <Timer
-            secondsLeft={secondsLeft}
-            mode={session.mode}
-            visible={session.mode === STUDY_MODES.PRESSURE && waitingForAnswer}
-          />
-          <OverflowMenu
-            label="Session options"
-            items={[
-              {
-                id: 'end',
-                label: 'End session',
-                onClick: endSessionEarly,
-              },
-              {
-                id: 'restart',
-                label: 'Restart session',
-                danger: true,
-                onClick: restartSession,
-              },
-            ]}
-          />
-        </div>
+        <Timer
+          secondsLeft={secondsLeft}
+          mode={session.mode}
+          visible={session.mode === STUDY_MODES.PRESSURE && waitingForAnswer}
+        />
       </div>
+      <div className="study-session-actions">
+        <button
+          type="button"
+          className="btn btn-secondary study-session-icon-btn"
+          onClick={restartSession}
+          aria-label="Restart session"
+          title="Restart session"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-2.6-6.3" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger study-session-btn"
+          onClick={() => setEndConfirmOpen(true)}
+        >
+          End session
+        </button>
+      </div>
+
+      <Modal
+        open={endConfirmOpen}
+        title="End session?"
+        onClose={() => setEndConfirmOpen(false)}
+        closeOnBackdrop={false}
+      >
+        <p className="muted" style={{ marginTop: 0 }}>
+          You’ll save ratings so far and skip the remaining cards.
+        </p>
+        <div className="action-stack">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setEndConfirmOpen(false)}
+          >
+            Keep studying
+          </button>
+          <button type="button" className="btn btn-danger" onClick={endSessionEarly}>
+            End session
+          </button>
+        </div>
+      </Modal>
 
       {(current.tags || []).length > 0 && (
         <div className="tag-row">
@@ -430,9 +485,12 @@ export function StudyPage() {
             front={current.front}
             back={current.back}
             flipped={flipped}
-            onFlip={() => setFlipped(true)}
+            onFlip={() => {
+              setFlipped((v) => !v)
+              setRevealed(true)
+            }}
           />
-          {flipped ? (
+          {revealed ? (
             <RatingBar onRate={(rating) => advance(rating, false)} />
           ) : (
             <p className="muted study-hint">Flip the card, then rate yourself.</p>

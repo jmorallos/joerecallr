@@ -7,7 +7,7 @@ const STEPS = [
   },
   {
     title: 'Add cards (manual or from notes)',
-    body: 'On Notes, pick Flashcards or Multiple choice, then coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
+    body: 'On Notes, paste or import a .txt / .md / .docx / .pdf, pick Flashcards or Multiple choice and coverage. Copy the prompt to your LLM, paste the JSON reply back, parse, and save into a deck.',
   },
   {
     title: 'Tip for AI replies',
@@ -19,11 +19,11 @@ const STEPS = [
   },
   {
     title: 'During a session',
-    body: 'Read the front, tap to flip, then rate: Got it, Struggled, or Skip. Ratings feed your results and spaced-repetition schedule.',
+    body: 'Read the front, tap to flip, then rate: Got it, Struggled, or Skip. Tap again to flip back to the question if you need it. Ratings feed your results and spaced-repetition schedule.',
   },
   {
     title: 'Results & scheduling',
-    body: 'During a session, use ⋯ to End (save progress so far) or Restart (discard). Afterward, check Stats on the deck for history; you can clear history or reset spaced repetition separately.',
+    body: 'During a session, use End session (save progress so far) or Restart (discard). Afterward, check Stats on the deck for history; you can clear history or reset spaced repetition separately.',
   },
 ]
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   buildFlashcardPrompt,
@@ -14,9 +14,14 @@ import {
   listDecks,
 } from '../storage/decks.js'
 
+const NOTE_FILE_ACCEPT =
+  '.txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
 export function NotesPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const fileInputRef = useRef(null)
+  const saveSectionRef = useRef(null)
   const [notes, setNotes] = useState('')
   const [topic, setTopic] = useState('')
   const [format, setFormat] = useState('flashcard')
@@ -29,6 +34,9 @@ export function NotesPage() {
   const [newDeckName, setNewDeckName] = useState('')
   const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState('')
+  const [importing, setImporting] = useState(false)
+  const [importError, setImportError] = useState('')
+  const [importSource, setImportSource] = useState('')
 
   useEffect(() => {
     listDecks().then((list) => {
@@ -37,6 +45,11 @@ export function NotesPage() {
       if (location.state?.deckId) setTargetDeckId(location.state.deckId)
     })
   }, [location.state?.deckId])
+
+  useEffect(() => {
+    if (!drafts.length) return
+    saveSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [drafts])
 
   const autoHint = useMemo(() => suggestCountFromNotes(notes), [notes])
 
@@ -53,6 +66,28 @@ export function NotesPage() {
     await navigator.clipboard.writeText(prompt)
     setCopied(true)
     setTimeout(() => setCopied(false), 1600)
+  }
+
+  async function handleImportFile(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setImporting(true)
+    setImportError('')
+    setMessage('')
+    try {
+      const { extractTextFromFile } = await import('../notes/extractText.js')
+      const { text, source } = await extractTextFromFile(file)
+      setNotes(text)
+      setImportSource(source)
+      setMessage(`Imported text from ${source}. Edit if needed, then copy the prompt.`)
+    } catch (err) {
+      setImportError(err?.message || 'Could not read that file.')
+      setImportSource('')
+    } finally {
+      setImporting(false)
+    }
   }
 
   function handleParse() {
@@ -171,11 +206,37 @@ export function NotesPage() {
         </div>
         <div className="field">
           <label htmlFor="notes">Your notes</label>
+          <div className="notes-import-row">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={NOTE_FILE_ACCEPT}
+              className="sr-only"
+              onChange={handleImportFile}
+            />
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={importing}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {importing ? 'Importing…' : 'Import file'}
+            </button>
+            <p className="field-hint notes-import-hint">
+              .txt, .md, .docx, or .pdf
+              {importSource ? ` · from ${importSource}` : ''}
+            </p>
+          </div>
+          {importError && (
+            <div className="banner error" style={{ marginBottom: '0.65rem' }}>
+              {importError}
+            </div>
+          )}
           <textarea
             id="notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Paste or type study notes…"
+            placeholder="Paste, type, or import study notes…"
           />
         </div>
         <div className="field">
@@ -220,46 +281,10 @@ export function NotesPage() {
       </section>
 
       {drafts.length > 0 && (
-        <section className="panel stack">
+        <section ref={saveSectionRef} className="panel stack">
           <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.2rem' }}>
-            Preview ({drafts.length})
+            Save {drafts.length} cards
           </h2>
-          <ul className="card-list">
-            {drafts.map((card, i) => (
-              <li key={`${card.front}-${i}`} className="card-item">
-                <div className="tag-row" style={{ marginBottom: '0.35rem' }}>
-                  <span className="tag">
-                    {card.type === CARD_TYPES.MCQ ? 'MCQ' : 'Flashcard'}
-                  </span>
-                </div>
-                <h3>{card.front}</h3>
-                {card.type === CARD_TYPES.MCQ ? (
-                  <ol className="mcq-preview-list">
-                    {(card.choices || []).map((choice, ci) => (
-                      <li
-                        key={`${choice}-${ci}`}
-                        className={ci === card.correctIndex ? 'mcq-preview-correct' : undefined}
-                      >
-                        {choice}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p>{card.back}</p>
-                )}
-                {(card.tags || []).length > 0 && (
-                  <div className="tag-row" style={{ marginTop: '0.55rem' }}>
-                    {card.tags.map((t) => (
-                      <span key={t} className="tag">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-
           <div className="field">
             <label htmlFor="target-deck">Save to deck</label>
             <select
@@ -294,6 +319,52 @@ export function NotesPage() {
               Cancel
             </Link>
           </div>
+
+          <div className="draft-preview-header">
+            <h3 className="draft-preview-title">Preview</h3>
+            <p className="field-hint">Optional — expand a card to check it.</p>
+          </div>
+          <ul className="card-list draft-preview-list">
+            {drafts.map((card, i) => (
+              <li key={`${card.front}-${i}`} className="card-item draft-preview-item">
+                <details>
+                  <summary className="draft-preview-summary">
+                    <span className="tag">
+                      {card.type === CARD_TYPES.MCQ ? 'MCQ' : 'Flashcard'}
+                    </span>
+                    <span className="draft-preview-front">{card.front}</span>
+                  </summary>
+                  <div className="draft-preview-body">
+                    {card.type === CARD_TYPES.MCQ ? (
+                      <ol className="mcq-preview-list">
+                        {(card.choices || []).map((choice, ci) => (
+                          <li
+                            key={`${choice}-${ci}`}
+                            className={
+                              ci === card.correctIndex ? 'mcq-preview-correct' : undefined
+                            }
+                          >
+                            {choice}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p>{card.back}</p>
+                    )}
+                    {(card.tags || []).length > 0 && (
+                      <div className="tag-row" style={{ marginTop: '0.55rem' }}>
+                        {card.tags.map((t) => (
+                          <span key={t} className="tag">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>
