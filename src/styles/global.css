@@ -207,21 +207,72 @@ a:hover {
   gap: 0.35rem;
 }
 
-.field label {
+.field label,
+.field-label {
   font-weight: 600;
   font-size: 0.92rem;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.choice-chip {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice-chip:hover {
+  border-color: rgba(13, 122, 111, 0.35);
+  color: var(--accent);
+}
+
+.choice-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .field input,
 .field textarea,
 .field select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--border);
   background: var(--surface-raised);
   border-radius: var(--radius-sm);
   padding: 0.7rem 0.85rem;
   outline: none;
   font-size: 16px;
+}
+
+.field select {
+  box-sizing: border-box;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .field input:focus,
@@ -314,6 +365,9 @@ a:hover {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 1rem 1.1rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .deck-list {
@@ -453,6 +507,20 @@ a:hover {
   gap: 0.75rem;
 }
 
+.cards-toolbar {
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cards-toolbar-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: auto;
+}
+
 .deck-view-heading .page-sub {
   margin-bottom: 0;
 }
@@ -515,15 +583,8 @@ a:hover {
 
 @media (min-width: 640px) {
   .deck-view-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .deck-view-header .mobile-full {
-    width: auto;
-    flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
@@ -844,10 +905,6 @@ a:hover {
   font-size: 0.92rem;
 }
 
-.rating-label-short {
-  display: none;
-}
-
 .study-hint {
   text-align: center;
   margin: 0;
@@ -1048,14 +1105,6 @@ a:hover {
     background: var(--accent-soft);
   }
 
-  .rating-label-full {
-    display: none;
-  }
-
-  .rating-label-short {
-    display: inline;
-  }
-
   .flash-stage {
     min-height: 0;
   }
@@ -1129,18 +1178,10 @@ a:hover {
   .study-shell .flash-stage {
     min-height: 280px;
   }
-
-  .rating-label-short {
-    display: none;
-  }
-
-  .rating-label-full {
-    display: inline;
-  }
 }
 
 @media (max-width: 380px) {
   .rating-bar .btn {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
   }
 }

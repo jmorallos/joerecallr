@@ -20,7 +20,7 @@ export function StudyPage() {
   const { deckId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { setStudyActive } = useStudyUi()
+  const { setStudyActive, endSessionCleanly } = useStudyUi()
   const restudyIds = location.state?.weakCardIds || null
 
   const [deck, setDeck] = useState(null)
@@ -157,6 +157,7 @@ export function StudyPage() {
     const nextIndex = idx + 1
 
     if (nextIndex >= nextSession.cardIds.length) {
+      endSessionCleanly()
       navigate(`/results/${deckId}`, {
         state: { session: nextSession, cards: queue },
         replace: true,

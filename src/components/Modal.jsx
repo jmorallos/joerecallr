@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 
-export function Modal({ open, title, onClose, children }) {
+export function Modal({ open, title, onClose, children, closeOnBackdrop = true }) {
   const titleId = useId()
   const dialogRef = useRef(null)
 
@@ -30,7 +30,7 @@ export function Modal({ open, title, onClose, children }) {
       className="modal-backdrop"
       role="presentation"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.()
+        if (closeOnBackdrop && e.target === e.currentTarget) onClose?.()
       }}
     >
       <div

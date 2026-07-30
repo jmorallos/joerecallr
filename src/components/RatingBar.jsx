@@ -10,8 +10,7 @@ export function RatingBar({ onRate, disabled = false }) {
           disabled={disabled}
           onClick={() => onRate(RATINGS.GOT_IT)}
         >
-          <span className="rating-label-full">Got it</span>
-          <span className="rating-label-short">Got it</span>
+          Got it
         </button>
         <button
           type="button"
@@ -19,8 +18,7 @@ export function RatingBar({ onRate, disabled = false }) {
           disabled={disabled}
           onClick={() => onRate(RATINGS.STRUGGLED)}
         >
-          <span className="rating-label-full">Struggled</span>
-          <span className="rating-label-short">Hard</span>
+          Struggled
         </button>
         <button
           type="button"

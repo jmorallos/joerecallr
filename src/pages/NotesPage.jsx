@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { buildFlashcardPrompt } from '../core/promptBuilder.js'
+import {
+  buildFlashcardPrompt,
+  COVERAGE_MODES,
+  suggestCountFromNotes,
+} from '../core/promptBuilder.js'
 import { parseFlashcardResponse } from '../core/responseParser.js'
 import {
   addCardsBulk,
@@ -13,6 +17,7 @@ export function NotesPage() {
   const location = useLocation()
   const [notes, setNotes] = useState('')
   const [topic, setTopic] = useState('')
+  const [coverage, setCoverage] = useState(COVERAGE_MODES.AUTO)
   const [response, setResponse] = useState('')
   const [drafts, setDrafts] = useState([])
   const [parseErrors, setParseErrors] = useState([])
@@ -30,9 +35,11 @@ export function NotesPage() {
     })
   }, [location.state?.deckId])
 
+  const autoHint = useMemo(() => suggestCountFromNotes(notes), [notes])
+
   const prompt = useMemo(
-    () => (notes.trim() ? buildFlashcardPrompt(notes, { topic }) : ''),
-    [notes, topic],
+    () => (notes.trim() ? buildFlashcardPrompt(notes, { topic, coverage }) : ''),
+    [notes, topic, coverage],
   )
 
   async function copyPrompt() {
@@ -84,6 +91,41 @@ export function NotesPage() {
             onChange={(e) => setTopic(e.target.value)}
             placeholder="e.g. Cell respiration"
           />
+        </div>
+        <div className="field">
+          <span className="field-label" id="coverage-label">
+            Coverage
+          </span>
+          <div
+            className="choice-grid"
+            role="radiogroup"
+            aria-labelledby="coverage-label"
+          >
+            {[
+              { value: COVERAGE_MODES.AUTO, label: 'Auto' },
+              { value: COVERAGE_MODES.ESSENTIAL, label: 'Essential' },
+              { value: COVERAGE_MODES.BALANCED, label: 'Balanced' },
+              { value: COVERAGE_MODES.THOROUGH, label: 'Thorough' },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={coverage === opt.value}
+                className={`choice-chip${coverage === opt.value ? ' active' : ''}`}
+                onClick={() => setCoverage(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <p className="field-hint">
+            {coverage === COVERAGE_MODES.AUTO &&
+              `Match the notes (soft guide ~${autoHint.min}–${autoHint.max} cards).`}
+            {coverage === COVERAGE_MODES.ESSENTIAL && 'Key ideas only (~8–15).'}
+            {coverage === COVERAGE_MODES.BALANCED && 'Solid study set (~15–30).'}
+            {coverage === COVERAGE_MODES.THOROUGH && 'Deep coverage (~30–60+).'}
+          </p>
         </div>
         <div className="field">
           <label htmlFor="notes">Your notes</label>

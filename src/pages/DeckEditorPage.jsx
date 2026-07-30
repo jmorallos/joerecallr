@@ -122,16 +122,18 @@ export function DeckEditorPage() {
           <EditableTitle value={deck.name} onSave={handleRename} />
           <p className="page-sub">{cards.length} cards</p>
         </div>
-        <Link className="btn mobile-full" to={`/study/${deckId}`}>
-          Study
-        </Link>
       </div>
 
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="row cards-toolbar">
         <h2 className="section-heading">Cards</h2>
-        <button type="button" className="btn" onClick={openAddModal}>
-          + Add card
-        </button>
+        <div className="cards-toolbar-actions">
+          <button type="button" className="btn btn-secondary" onClick={openAddModal}>
+            + Add card
+          </button>
+          <Link className="btn" to={`/study/${deckId}`}>
+            Study
+          </Link>
+        </div>
       </div>
 
       <ul className="card-list">
