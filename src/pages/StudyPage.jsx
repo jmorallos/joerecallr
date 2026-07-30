@@ -465,7 +465,7 @@ export function StudyPage() {
     endConfirmOpen,
   ])
 
-  if (loading) return <p className="muted">Loading…</p>
+  if (loading) return <p className="muted loading-line">Loading…</p>
 
   if (error && !deck) {
     return (
@@ -688,6 +688,7 @@ export function StudyPage() {
         </div>
       )}
 
+      <div key={current.id} className="stage-transition study-card-stage">
       {currentIsMcq && mcqBundle ? (
         <>
           <McqPrompt
@@ -757,6 +758,7 @@ export function StudyPage() {
           )}
         </>
       )}
+      </div>
     </div>
   )
 }

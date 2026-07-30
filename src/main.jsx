@@ -1,14 +1,28 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
+import { StatusBar, Style } from '@capacitor/status-bar'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
 import './styles/global.css'
+
+async function initNativeShell() {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    await StatusBar.setStyle({ style: Style.Light })
+    await StatusBar.setBackgroundColor({ color: '#e8eef2' })
+  } catch {
+    /* StatusBar may be unavailable on some devices */
+  }
+}
 
 function PwaUpdateToast() {
   const [updateReady, setUpdateReady] = useState(false)
   const [doUpdate, setDoUpdate] = useState(null)
 
   useEffect(() => {
+    // Service worker updates are for the browser PWA, not the Capacitor shell.
+    if (Capacitor.isNativePlatform()) return undefined
     const updateSW = registerSW({
       immediate: true,
       onNeedRefresh() {
@@ -36,6 +50,8 @@ function PwaUpdateToast() {
     </div>
   )
 }
+
+void initNativeShell()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

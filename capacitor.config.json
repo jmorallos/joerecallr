@@ -1,0 +1,17 @@
+{
+  "appId": "com.jiarecallr.app",
+  "appName": "JiaRecallr",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#e8eef2"
+    }
+  }
+}

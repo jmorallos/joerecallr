@@ -29,6 +29,29 @@ npm run preview
 
 Everything is stored locally in IndexedDB (`jiarecallr`). Export decks if you clear site data or switch browsers. Deleting a deck removes its cards, SRS rows, and session history.
 
-## Android later
+## Android APK (Capacitor)
 
-Domain logic lives in `src/core` and storage adapters in `src/storage` so a native UI can reuse them without Capacitor-wrapping the web shell first.
+Requires **JDK 21** and an Android SDK (`ANDROID_HOME`).
+
+```bash
+# Build web + sync into android/, then assemble a debug APK
+npm run android:apk
+```
+
+Output:
+
+- `android/app/build/outputs/apk/debug/app-debug.apk`
+- `releases/JiaRecallr-debug.apk` (copied after a successful `android:apk`)
+
+Open in Android Studio:
+
+```bash
+npm run cap:sync
+npm run android:open
+```
+
+Sideload the debug APK on a device/emulator (enable Install unknown apps). For Play Store you’ll need a signed release build.
+
+App id: `com.jiarecallr.app`
+
+Domain logic stays in `src/core` and storage in `src/storage` so a fuller native UI can reuse them later.

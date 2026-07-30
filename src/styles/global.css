@@ -34,6 +34,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  --motion-fast: 160ms;
+  --motion-page: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -78,6 +81,61 @@ a {
 
 a:hover {
   text-decoration: underline;
+}
+
+/* Route / content motion */
+.page-transition {
+  animation: page-enter var(--motion-page) var(--ease-out) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.stage-transition {
+  animation: stage-enter var(--motion-fast) var(--ease-out) both;
+}
+
+@keyframes stage-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition,
+  .stage-transition {
+    animation: none;
+  }
+
+  .flash-card,
+  .bottom-tabs,
+  .nav-links a,
+  .bottom-tab,
+  .choice-chip,
+  .btn {
+    transition: none !important;
+  }
+}
+
+/* Cross-document / RR view transitions when supported */
+@supports (view-transition-name: none) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-page);
+  }
 }
 
 .app-shell {
@@ -146,6 +204,9 @@ a:hover {
   border-radius: 999px;
   font-weight: 600;
   font-size: 0.92rem;
+  transition:
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
 }
 
 .nav-links a:hover,
@@ -175,6 +236,7 @@ a:hover {
   padding-left: max(0.75rem, var(--safe-left));
   padding-right: max(0.75rem, var(--safe-right));
   overflow: hidden;
+  transition: padding var(--motion-page) var(--ease-out);
 }
 
 .hide-bottom-tabs .app-main {
@@ -202,6 +264,10 @@ a:hover {
   margin: 0 0 1.1rem;
   color: var(--ink-muted);
   overflow-wrap: anywhere;
+}
+
+.muted.loading-line {
+  animation: page-enter var(--motion-page) var(--ease-out) both;
 }
 
 .stack {
@@ -276,6 +342,10 @@ a:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition:
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
 }
 
 .choice-chip:hover {
@@ -562,6 +632,11 @@ a:hover {
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    opacity var(--motion-fast) ease;
 }
 
 .btn:hover {
@@ -1112,6 +1187,14 @@ a:hover {
   overflow: hidden;
 }
 
+.study-card-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+}
+
 .study-progress {
   display: flex;
   justify-content: space-between;
@@ -1557,10 +1640,30 @@ a:hover {
     border-top: 1px solid var(--border);
     padding: 0.25rem 0.35rem var(--safe-bottom);
     min-height: calc(var(--bottom-tabs-h) + var(--safe-bottom));
+    max-height: calc(var(--bottom-tabs-h) + var(--safe-bottom) + 12px);
+    transition:
+      opacity var(--motion-page) var(--ease-out),
+      transform var(--motion-page) var(--ease-out),
+      max-height var(--motion-page) var(--ease-out),
+      min-height var(--motion-page) var(--ease-out),
+      padding var(--motion-page) var(--ease-out),
+      border-width var(--motion-page) var(--ease-out),
+      visibility var(--motion-page);
   }
 
+  .bottom-tabs.bottom-tabs-away,
   .hide-bottom-tabs .bottom-tabs {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(12px);
+    /* Collapse height so study layout gains the space without a hard cut */
+    max-height: 0;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top-width: 0;
+    overflow: hidden;
   }
 
   .bottom-tab {
@@ -1574,6 +1677,9 @@ a:hover {
     font-weight: 700;
     font-size: 0.82rem;
     border-radius: var(--radius-sm);
+    transition:
+      color var(--motion-fast) ease,
+      background-color var(--motion-fast) ease;
   }
 
   .bottom-tab:hover {
