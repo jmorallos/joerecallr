@@ -83,29 +83,14 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Route / content motion */
-.page-transition {
-  animation: page-enter var(--motion-page) var(--ease-out) both;
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
+/* In-page content swaps (study cards, loaded lists) — not full route changes */
 .stage-transition {
   animation: stage-enter var(--motion-fast) var(--ease-out) both;
 }
 
 @keyframes stage-enter {
   from {
-    opacity: 0;
+    opacity: 0.92;
     transform: translateY(4px);
   }
   to {
@@ -115,7 +100,6 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-transition,
   .stage-transition {
     animation: none;
   }
@@ -127,14 +111,6 @@ a:hover {
   .choice-chip,
   .btn {
     transition: none !important;
-  }
-}
-
-/* Cross-document / RR view transitions when supported */
-@supports (view-transition-name: none) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: var(--motion-page);
   }
 }
 
@@ -267,7 +243,7 @@ a:hover {
 }
 
 .muted.loading-line {
-  animation: page-enter var(--motion-page) var(--ease-out) both;
+  animation: stage-enter var(--motion-fast) var(--ease-out) both;
 }
 
 .stack {
@@ -1353,7 +1329,7 @@ a:hover {
 
 .rating-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.4rem;
 }
 
@@ -1435,6 +1411,28 @@ a:hover {
   border-radius: var(--radius-sm);
   padding: 0.85rem;
   border: 1px solid var(--border);
+}
+
+.stat-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.stat-button:hover {
+  border-color: rgba(13, 122, 111, 0.35);
+  background: var(--accent-soft);
+}
+
+.stat-button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .stat strong {

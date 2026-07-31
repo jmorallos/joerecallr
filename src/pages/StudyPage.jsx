@@ -49,7 +49,7 @@ export function StudyPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { setStudyActive, endSessionCleanly } = useStudyUi()
-  const restudyIds = location.state?.weakCardIds || null
+  const restudyIds = location.state?.cardIds || location.state?.weakCardIds || null
 
   const [deck, setDeck] = useState(null)
   const [allCards, setAllCards] = useState([])
@@ -399,12 +399,10 @@ export function StudyPage() {
         '1': RATINGS.AGAIN,
         '2': RATINGS.HARD,
         '3': RATINGS.GOOD,
-        '4': RATINGS.EASY,
         '0': RATINGS.SKIP,
         a: RATINGS.AGAIN,
         h: RATINGS.HARD,
         g: RATINGS.GOOD,
-        e: RATINGS.EASY,
         s: RATINGS.SKIP,
       }
       const rating = map[key.toLowerCase()] ?? map[key]
@@ -465,7 +463,17 @@ export function StudyPage() {
     endConfirmOpen,
   ])
 
-  if (loading) return <p className="muted loading-line">Loading…</p>
+  if (loading) {
+    return (
+      <div className="stack">
+        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
+        <div>
+          <h1 className="page-title">Study</h1>
+          <p className="page-sub muted loading-line">Loading…</p>
+        </div>
+      </div>
+    )
+  }
 
   if (error && !deck) {
     return (
@@ -480,7 +488,7 @@ export function StudyPage() {
 
   if (!started) {
     return (
-      <div className="stack">
+      <div key="study-setup" className="stack stage-transition">
         <BackButton to={`/decks/${deckId}`} label="Back to deck" />
         <div>
           <h1 className="page-title">Study setup</h1>
@@ -599,7 +607,10 @@ export function StudyPage() {
           >
             Start session
           </button>
-          <Link className="btn btn-secondary mobile-full" to={`/decks/${deckId}`}>
+          <Link
+            className="btn btn-secondary mobile-full"
+            to={`/decks/${deckId}`}
+          >
             Edit deck
           </Link>
         </section>
@@ -608,11 +619,15 @@ export function StudyPage() {
   }
 
   if (!current) {
-    return <p className="muted">Loading session…</p>
+    return (
+      <div key="study-warming" className="study-shell stage-transition">
+        <p className="muted loading-line">Starting session…</p>
+      </div>
+    )
   }
 
   return (
-    <div className="study-shell">
+    <div key="study-session" className="study-shell stage-transition">
       <div className="study-progress">
         <span>
           {index + 1} / {queueCards.length}

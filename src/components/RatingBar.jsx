@@ -4,7 +4,6 @@ const BUTTONS = [
   { rating: RATINGS.AGAIN, label: 'Again', className: 'btn btn-danger' },
   { rating: RATINGS.HARD, label: 'Hard', className: 'btn btn-warn' },
   { rating: RATINGS.GOOD, label: 'Good', className: 'btn btn-ok' },
-  { rating: RATINGS.EASY, label: 'Easy', className: 'btn btn-ok btn-easy' },
   { rating: RATINGS.SKIP, label: 'Skip', className: 'btn btn-secondary' },
 ]
 

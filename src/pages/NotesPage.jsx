@@ -153,7 +153,7 @@ export function NotesPage() {
     const deckId = await ensureDeckId()
     await addCardsBulk(deckId, usable)
     setMessage(`Saved ${usable.length} cards.`)
-    navigate(`/decks/${deckId}`)
+    navigate(`/decks/${deckId}`, {})
   }
 
   return (

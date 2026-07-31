@@ -18,7 +18,11 @@ export async function saveSession(record) {
     skipped: record.skipped || 0,
     timedOut: record.timedOut || 0,
     avgMs: record.avgMs || 0,
+    score: record.score ?? record.gotIt ?? 0,
+    scoreTotal: record.scoreTotal ?? record.total ?? 0,
     weakCardIds: record.weakCardIds || [],
+    goodCardIds: record.goodCardIds || [],
+    skippedCardIds: record.skippedCardIds || [],
     endedEarly: Boolean(record.endedEarly),
   }
   await db.sessions.put(row)

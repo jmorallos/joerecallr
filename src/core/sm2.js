@@ -2,7 +2,7 @@ import { LEGACY_RATINGS, RATINGS } from './models.js'
 
 /**
  * SM-2 update from a self-rating.
- * Grades: again (fail), hard (Q3), good (Q4), easy (Q5). Skip unchanged.
+ * Grades: again (fail), hard (Q3), good (Q4). Easy (Q5) still accepted for older data. Skip unchanged.
  * Legacy got_it / struggled still accepted.
  */
 export function applySm2(srsState, rating, now = Date.now()) {

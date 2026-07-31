@@ -13,11 +13,11 @@ const STEPS = [
   },
   {
     title: 'Study setup',
-    body: 'Open Study on a deck. Choose Pressure or Pacing, then Card type (Mixed, Flashcards, MCQ, or Fill-in), optional tag filter, and due-only. Flashcards: flip then rate. MCQs and fill-in: answer, then confirm Again/Hard/Good/Easy.',
+    body: 'Open Study on a deck. Choose Pressure or Pacing, then Card type (Mixed, Flashcards, MCQ, or Fill-in), optional tag filter, and due-only. Flashcards: flip then rate. MCQs and fill-in: answer, then confirm Again/Hard/Good.',
   },
   {
     title: 'During a session',
-    body: 'Read the front, tap to flip, then rate Again / Hard / Good / Easy (or Skip). Tap again to flip back to the question if you need it. MCQ and fill-in show Correct/Incorrect first, then you confirm the grade. Ratings feed spaced repetition.',
+    body: 'Read the front, tap to flip, then rate Again / Hard / Good (or Skip). Tap again to flip back to the question if you need it. MCQ and fill-in show Correct/Incorrect first, then you confirm the grade. Again and Hard mark weak cards for review. Ratings feed spaced repetition.',
   },
   {
     title: 'Results & scheduling',
@@ -52,7 +52,7 @@ const TIPS = [
   },
   {
     title: 'Study with the schedule',
-    body: 'Prefer Due only for daily review. Use tags or Card type when you want a focused drill. Rate honestly (Again / Hard / Good / Easy) so SM-2 can space the hard ones.',
+    body: 'Prefer Due only for daily review. Use tags or Card type when you want a focused drill. Rate honestly (Again / Hard / Good) so SM-2 can space the hard ones.',
   },
   {
     title: 'Back up your library',

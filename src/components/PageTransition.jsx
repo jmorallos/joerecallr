@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 /**
- * Soften route changes: fade/slide the page in and reset main scroll.
+ * Reset scroll on route change without remounting pages.
+ * Remounting (key=pathname) + opacity:0 enter was causing a flash on every nav.
  */
 export function PageTransition({ children }) {
   const location = useLocation()
-  const mainRef = useRef(null)
 
   useEffect(() => {
     const main = document.querySelector('.app-main')
@@ -14,13 +14,5 @@ export function PageTransition({ children }) {
     window.scrollTo(0, 0)
   }, [location.pathname])
 
-  return (
-    <div
-      key={location.pathname}
-      ref={mainRef}
-      className="page-transition"
-    >
-      {children}
-    </div>
-  )
+  return children
 }

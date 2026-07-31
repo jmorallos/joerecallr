@@ -39,7 +39,7 @@ describe('createSession', () => {
 describe('summarizeSession / toSessionRecord', () => {
   it('counts grades and weak cards', () => {
     let session = createSession({
-      cards: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      cards: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
       shuffle: false,
     })
     session = recordCardResult(
@@ -59,28 +59,42 @@ describe('summarizeSession / toSessionRecord', () => {
       session,
       createCardResult({ cardId: 'c', rating: RATINGS.SKIP, elapsedMs: 500 }),
     )
+    session = recordCardResult(
+      session,
+      createCardResult({ cardId: 'd', rating: RATINGS.HARD, elapsedMs: 1500 }),
+    )
 
     const cardsById = {
       a: { id: 'a', front: 'A', back: '1' },
       b: { id: 'b', front: 'B', back: '2' },
       c: { id: 'c', front: 'C', back: '3' },
+      d: { id: 'd', front: 'D', back: '4' },
     }
     const summary = summarizeSession(session, cardsById)
-    expect(summary.total).toBe(3)
+    expect(summary.total).toBe(4)
     expect(summary.good).toBe(1)
     expect(summary.gotIt).toBe(1)
+    expect(summary.score).toBe(1)
+    expect(summary.scoreTotal).toBe(4)
     expect(summary.again).toBe(1)
+    expect(summary.hard).toBe(1)
     expect(summary.struggled).toBe(1)
     expect(summary.skipped).toBe(1)
     expect(summary.timedOut).toBe(1)
-    expect(summary.weakCardIds).toEqual(['b'])
-    expect(summary.avgMs).toBe(1167)
+    expect(summary.weakCardIds).toEqual(['b', 'd'])
+    expect(summary.goodCardIds).toEqual(['a'])
+    expect(summary.skippedCardIds).toEqual(['c'])
+    expect(summary.avgMs).toBe(1250)
 
     const record = toSessionRecord('deck1', summary)
     expect(record.deckId).toBe('deck1')
     expect(record.gotIt).toBe(1)
+    expect(record.score).toBe(1)
+    expect(record.scoreTotal).toBe(4)
     expect(record.again).toBe(1)
-    expect(record.weakCardIds).toEqual(['b'])
+    expect(record.weakCardIds).toEqual(['b', 'd'])
+    expect(record.goodCardIds).toEqual(['a'])
+    expect(record.skippedCardIds).toEqual(['c'])
   })
 })
 

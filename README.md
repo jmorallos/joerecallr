@@ -6,8 +6,8 @@ Local-first flashcard and multiple-choice study app. Decks, cards, and spaced-re
 
 - **Decks & cards** — flashcards, 4-choice MCQs, and fill-in-the-blank (typed answers + optional aliases), tags, rename/edit/delete
 - **Notes → cards** — paste or import `.txt` / `.md` / `.docx` / `.pdf`, pick coverage and answer style (**Explain** vs **Name it**), copy the prompt to your LLM, parse the reply, edit drafts, save
-- **Study** — Pressure (countdown) or Pacing; filter Mixed / Flashcards / MCQ / Fill-in; Again/Hard/Good/Easy (+ Skip); keyboard shortcuts (1–4 / Space to flip)
-- **SRS** — SM-2 from Again / Hard / Good / Easy
+- **Study** — Pressure (countdown) or Pacing; filter Mixed / Flashcards / MCQ / Fill-in; Again/Hard/Good (+ Skip); keyboard shortcuts (1–3 / Space to flip)
+- **SRS** — SM-2 from Again / Hard / Good (Again & Hard mark weak cards)
 - **Stats** — session history per deck; clear history or reset SRS separately
 - **Backup** — per-deck or full-library JSON export/import (create new or replace by name)
 - **Installable** — PWA with PNG icons; update toast when a new build is ready

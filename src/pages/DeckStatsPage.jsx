@@ -13,8 +13,8 @@ export function DeckStatsPage() {
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
+  const refresh = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setLoading(true)
     const d = await getDeck(deckId)
     setDeck(d || null)
     if (d) {
@@ -22,7 +22,7 @@ export function DeckStatsPage() {
     } else {
       setSessions([])
     }
-    setLoading(false)
+    if (!quiet) setLoading(false)
   }, [deckId])
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function DeckStatsPage() {
     }
     await clearSessionsForDeck(deckId)
     setMessage('Study history cleared.')
-    await refresh()
+    await refresh({ quiet: true })
   }
 
   async function handleResetSrs() {
@@ -56,7 +56,17 @@ export function DeckStatsPage() {
     setMessage('Spaced repetition reset. All cards are due now.')
   }
 
-  if (loading) return <p className="muted">Loading…</p>
+  if (loading) {
+    return (
+      <div className="stack">
+        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
+        <div>
+          <h1 className="page-title">Stats</h1>
+          <p className="page-sub muted loading-line">Loading…</p>
+        </div>
+      </div>
+    )
+  }
 
   if (!deck) {
     return (
@@ -72,14 +82,14 @@ export function DeckStatsPage() {
   return (
     <div className="stack">
       <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-      <div>
+      <div className="stage-transition">
         <h1 className="page-title">Stats</h1>
         <p className="page-sub">{deck.name}</p>
       </div>
 
       {message && <div className="banner">{message}</div>}
 
-      <div className="stats-grid">
+      <div className="stats-grid stage-transition">
         <div className="stat">
           <strong>{aggregates.sessionCount}</strong>
           <span>Sessions</span>
@@ -90,7 +100,7 @@ export function DeckStatsPage() {
         </div>
         <div className="stat">
           <strong>{aggregates.gotItPercent}%</strong>
-          <span>Good + Easy</span>
+          <span>Good</span>
         </div>
         <div className="stat">
           <strong>{formatDuration(aggregates.avgMs)}</strong>
@@ -123,7 +133,7 @@ export function DeckStatsPage() {
                   </span>
                 </div>
                 <p className="meta">
-                  {s.total} cards · {s.gotIt || 0} good/easy · {s.struggled || 0} again ·{' '}
+                  {s.total} cards · {s.gotIt || 0} good · {s.struggled || 0} again ·{' '}
                   {formatDuration(s.avgMs)} avg
                 </p>
               </li>

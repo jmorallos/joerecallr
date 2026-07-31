@@ -1,4 +1,11 @@
-import { LEGACY_RATINGS, RATINGS, STUDY_MODES, isFailRating, isPassRating } from './models.js'
+import {
+  LEGACY_RATINGS,
+  RATINGS,
+  STUDY_MODES,
+  isFailRating,
+  isPassRating,
+  isWeakRating,
+} from './models.js'
 
 export const DEFAULT_PRESSURE_SECONDS = 20
 
@@ -77,11 +84,24 @@ export function summarizeSession(session, cardsById) {
       ? 0
       : Math.round(results.reduce((sum, r) => sum + r.elapsedMs, 0) / total)
 
-  const weakResults = results.filter((r) => isFailRating(r.rating) || r.timedOut)
-  const weakCards = weakResults.map((r) => cardsById[r.cardId]).filter(Boolean)
+  const weakCardIds = uniqueCardIds(
+    results.filter((r) => isWeakRating(r.rating) || r.timedOut),
+  )
+  const goodCardIds = uniqueCardIds(
+    results.filter((r) => isPassRating(r.rating)),
+  )
+  const skippedCardIds = uniqueCardIds(
+    results.filter((r) => r.rating === RATINGS.SKIP),
+  )
+
+  const weakCards = weakCardIds.map((id) => cardsById[id]).filter(Boolean)
+  const goodCards = goodCardIds.map((id) => cardsById[id]).filter(Boolean)
+  const skippedCards = skippedCardIds.map((id) => cardsById[id]).filter(Boolean)
 
   const gotIt = good + easy
   const struggled = again
+  const score = gotIt
+  const scoreTotal = total
 
   return {
     total,
@@ -94,14 +114,31 @@ export function summarizeSession(session, cardsById) {
     skipped,
     timedOut,
     avgMs,
+    score,
+    scoreTotal,
     weakCards,
-    weakCardIds: weakResults.map((r) => r.cardId),
+    weakCardIds,
+    goodCards,
+    goodCardIds,
+    skippedCards,
+    skippedCardIds,
     results,
     mode: session.mode,
     startedAt: session.startedAt,
     finishedAt: Date.now(),
     endedEarly: Boolean(session.endedEarly),
   }
+}
+
+function uniqueCardIds(resultRows) {
+  const seen = new Set()
+  const ids = []
+  for (const r of resultRows) {
+    if (seen.has(r.cardId)) continue
+    seen.add(r.cardId)
+    ids.push(r.cardId)
+  }
+  return ids
 }
 
 /** Build a persistable session history record from a summary. */
@@ -121,7 +158,11 @@ export function toSessionRecord(deckId, summary) {
     skipped: summary.skipped || 0,
     timedOut: summary.timedOut || 0,
     avgMs: summary.avgMs || 0,
+    score: summary.score ?? summary.gotIt ?? 0,
+    scoreTotal: summary.scoreTotal ?? summary.total ?? 0,
     weakCardIds: summary.weakCardIds || [],
+    goodCardIds: summary.goodCardIds || [],
+    skippedCardIds: summary.skippedCardIds || [],
     endedEarly: Boolean(summary.endedEarly),
   }
 }

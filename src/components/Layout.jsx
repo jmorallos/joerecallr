@@ -12,19 +12,15 @@ export function Layout({ children }) {
     >
       <header className="app-header">
         <div className="app-header-inner">
-          <Link className="brand" to="/" viewTransition>
+          <Link className="brand" to="/">
             JiaRecallr
           </Link>
           <nav className="nav-links nav-links-top" aria-label="Main">
-            <NavLink to="/" end viewTransition>
+            <NavLink to="/" end>
               Decks
             </NavLink>
-            <NavLink to="/notes" viewTransition>
-              Notes
-            </NavLink>
-            <NavLink to="/guide" viewTransition>
-              Guide
-            </NavLink>
+            <NavLink to="/notes">Notes</NavLink>
+            <NavLink to="/guide">Guide</NavLink>
           </nav>
         </div>
       </header>
@@ -38,13 +34,13 @@ export function Layout({ children }) {
         aria-label="Primary"
         aria-hidden={hideBottomTabs || undefined}
       >
-        <NavLink to="/" end className="bottom-tab" viewTransition tabIndex={hideBottomTabs ? -1 : undefined}>
+        <NavLink to="/" end className="bottom-tab" tabIndex={hideBottomTabs ? -1 : undefined}>
           <span className="bottom-tab-label">Decks</span>
         </NavLink>
-        <NavLink to="/notes" className="bottom-tab" viewTransition tabIndex={hideBottomTabs ? -1 : undefined}>
+        <NavLink to="/notes" className="bottom-tab" tabIndex={hideBottomTabs ? -1 : undefined}>
           <span className="bottom-tab-label">Notes</span>
         </NavLink>
-        <NavLink to="/guide" className="bottom-tab" viewTransition tabIndex={hideBottomTabs ? -1 : undefined}>
+        <NavLink to="/guide" className="bottom-tab" tabIndex={hideBottomTabs ? -1 : undefined}>
           <span className="bottom-tab-label">Guide</span>
         </NavLink>
       </nav>

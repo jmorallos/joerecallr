@@ -18,6 +18,11 @@ export function isFailRating(rating) {
   return rating === RATINGS.AGAIN || rating === LEGACY_RATINGS.STRUGGLED
 }
 
+/** Again + Hard (and legacy struggled) — cards to review as weak. */
+export function isWeakRating(rating) {
+  return isFailRating(rating) || rating === RATINGS.HARD
+}
+
 export function isPassRating(rating) {
   return (
     rating === RATINGS.GOOD ||

@@ -37,8 +37,8 @@ export function DeckEditorPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  async function refresh() {
-    setLoading(true)
+  async function refresh({ quiet = false } = {}) {
+    if (!quiet) setLoading(true)
     setError('')
     try {
       const d = await getDeck(deckId)
@@ -56,7 +56,7 @@ export function DeckEditorPage() {
     } catch (err) {
       setError(err.message || 'Failed to load deck')
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
@@ -181,17 +181,29 @@ export function DeckEditorPage() {
       else await addCard(deckId, draft)
     }
     closeModal()
-    await refresh()
+    await refresh({ quiet: true })
   }
 
   async function handleDeleteCard(card) {
     if (!window.confirm('Delete this card?')) return
     await deleteCard(card.id)
     if (editingId === card.id) closeModal()
-    await refresh()
+    await refresh({ quiet: true })
   }
 
-  if (loading) return <p className="muted">Loading…</p>
+  if (loading) {
+    return (
+      <div className="stack">
+        <div className="deck-view-header">
+          <div className="deck-view-heading">
+            <h1 className="page-title">Deck</h1>
+            <p className="page-sub muted loading-line">Loading…</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (!deck) {
     return (
       <div className="stack">
@@ -205,7 +217,7 @@ export function DeckEditorPage() {
 
   return (
     <div className="stack">
-      <div className="deck-view-header">
+      <div className="deck-view-header stage-transition">
         <div className="deck-view-heading">
           <EditableTitle value={deck.name} onSave={handleRename} />
           <p className="page-sub">{cards.length} cards</p>

@@ -21,8 +21,8 @@ export function HomePage() {
   const [message, setMessage] = useState('')
   const [importMode, setImportMode] = useState('create')
 
-  async function refresh() {
-    setLoading(true)
+  async function refresh({ quiet = false } = {}) {
+    if (!quiet) setLoading(true)
     setError('')
     try {
       const list = await listDecks()
@@ -37,7 +37,7 @@ export function HomePage() {
     } catch (err) {
       setError(err.message || 'Failed to load decks')
     } finally {
-      setLoading(false)
+      if (!quiet) setLoading(false)
     }
   }
 
@@ -49,13 +49,13 @@ export function HomePage() {
     e.preventDefault()
     const deck = await createAndSaveDeck(name)
     setName('')
-    navigate(`/decks/${deck.id}`)
+    navigate(`/decks/${deck.id}`, {})
   }
 
   async function handleDelete(deck) {
     if (!window.confirm(`Delete “${deck.name}” and all its cards?`)) return
     await deleteDeck(deck.id)
-    await refresh()
+    await refresh({ quiet: true })
   }
 
   async function handleExport(deck) {
@@ -100,13 +100,15 @@ export function HomePage() {
         setMessage(
           `Imported library: ${result.deckCount} decks, ${result.cardCount} cards.`,
         )
-        await refresh()
-        if (result.decks[0]) navigate(`/decks/${result.decks[0].deck.id}`)
+        await refresh({ quiet: true })
+        if (result.decks[0]) {
+          navigate(`/decks/${result.decks[0].deck.id}`, {})
+        }
       } else {
         const { deck, cardCount } = await importDeckBundle(text, { mode: importMode })
         setMessage(`Imported “${deck.name}” (${cardCount} cards).`)
-        await refresh()
-        navigate(`/decks/${deck.id}`)
+        await refresh({ quiet: true })
+        navigate(`/decks/${deck.id}`, {})
       }
     } catch (err) {
       setError(err.message || 'Import failed')
@@ -194,65 +196,73 @@ export function HomePage() {
 
       {error && <div className="banner error">{error}</div>}
       {message && <div className="banner">{message}</div>}
-      {loading && <p className="muted">Loading…</p>}
 
-      {!loading && decks.length === 0 && (
-        <div className="panel empty">
-          <p>No decks yet. Create one or generate cards from notes.</p>
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <Link className="btn" to="/notes">
-              Start from notes
-            </Link>
-            <Link className="btn btn-secondary" to="/guide">
-              How to use
-            </Link>
-          </div>
+      {loading ? (
+        <p className="muted loading-line">Loading decks…</p>
+      ) : (
+        <div className="stage-transition" key={decks.length ? 'decks' : 'empty'}>
+          {decks.length === 0 ? (
+            <div className="panel empty">
+              <p>No decks yet. Create one or generate cards from notes.</p>
+              <div className="row" style={{ justifyContent: 'center' }}>
+                <Link className="btn" to="/notes">
+                  Start from notes
+                </Link>
+                <Link className="btn btn-secondary" to="/guide">
+                  How to use
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <ul className="deck-list">
+              {decks.map((deck) => {
+                const s = stats[deck.id] || { cardCount: 0, dueCount: 0 }
+                return (
+                  <li
+                    key={deck.id}
+                    className="deck-item deck-item-clickable"
+                    onClick={(e) => {
+                      if (e.target.closest('a, button, .overflow-menu')) return
+                      navigate(`/decks/${deck.id}`, {})
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        navigate(`/decks/${deck.id}`, {})
+                      }
+                    }}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`View deck ${deck.name}`}
+                  >
+                    <div className="deck-item-main">
+                      <div className="deck-item-text">
+                        <h2>{deck.name}</h2>
+                        <p className="meta">
+                          {s.cardCount} cards · {s.dueCount} due
+                          {s.dueCount > 0 ? ' · Due now' : ''}
+                        </p>
+                      </div>
+                      <DeckOverflowMenu
+                        deckId={deck.id}
+                        onDelete={() => handleDelete(deck)}
+                        onExport={() => handleExport(deck)}
+                      />
+                    </div>
+                    <Link
+                      className="btn deck-actions-primary"
+                      to={`/study/${deck.id}`}
+                    >
+                      Study
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </div>
       )}
-
-      <ul className="deck-list">
-        {decks.map((deck) => {
-          const s = stats[deck.id] || { cardCount: 0, dueCount: 0 }
-          return (
-            <li
-              key={deck.id}
-              className="deck-item deck-item-clickable"
-              onClick={(e) => {
-                if (e.target.closest('a, button, .overflow-menu')) return
-                navigate(`/decks/${deck.id}`)
-              }}
-              onKeyDown={(e) => {
-                if (e.target !== e.currentTarget) return
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  navigate(`/decks/${deck.id}`)
-                }
-              }}
-              role="link"
-              tabIndex={0}
-              aria-label={`View deck ${deck.name}`}
-            >
-              <div className="deck-item-main">
-                <div className="deck-item-text">
-                  <h2>{deck.name}</h2>
-                  <p className="meta">
-                    {s.cardCount} cards · {s.dueCount} due
-                    {s.dueCount > 0 ? ' · Due now' : ''}
-                  </p>
-                </div>
-                <DeckOverflowMenu
-                  deckId={deck.id}
-                  onDelete={() => handleDelete(deck)}
-                  onExport={() => handleExport(deck)}
-                />
-              </div>
-              <Link className="btn deck-actions-primary" to={`/study/${deck.id}`}>
-                Study
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
     </div>
   )
 }
