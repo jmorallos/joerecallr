@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 function readScrollTop() {
   const main = document.querySelector('.app-main')
@@ -31,7 +32,7 @@ export function ScrollToTopButton({ threshold = 320 }) {
 
   if (!visible) return null
 
-  return (
+  return createPortal(
     <button
       type="button"
       className="scroll-top-btn"
@@ -39,6 +40,7 @@ export function ScrollToTopButton({ threshold = 320 }) {
       onClick={scrollToTop}
     >
       <span aria-hidden="true">↑</span>
-    </button>
+    </button>,
+    document.body,
   )
 }
