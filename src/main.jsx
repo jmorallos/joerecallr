@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { registerSW } from 'virtual:pwa-register'
+import { Analytics } from "@vercel/analytics/react";
 import App from './App.jsx'
 import './styles/global.css'
 
