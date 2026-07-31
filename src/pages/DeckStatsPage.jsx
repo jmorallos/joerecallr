@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BackButton } from '../components/BackButton.jsx'
 import { aggregateSessionStats } from '../core/sessionEngine.js'
 import { getDeck, resetSrsForDeck } from '../storage/decks.js'
 import { clearSessionsForDeck, listSessionsByDeck } from '../storage/sessions.js'
@@ -59,11 +58,7 @@ export function DeckStatsPage() {
   if (loading) {
     return (
       <div className="stack">
-        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-        <div>
-          <h1 className="page-title">Stats</h1>
-          <p className="page-sub muted loading-line">Loading…</p>
-        </div>
+        <p className="muted loading-line">Loading…</p>
       </div>
     )
   }
@@ -81,12 +76,6 @@ export function DeckStatsPage() {
 
   return (
     <div className="stack">
-      <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-      <div className="stage-transition">
-        <h1 className="page-title">Stats</h1>
-        <p className="page-sub">{deck.name}</p>
-      </div>
-
       {message && <div className="banner">{message}</div>}
 
       <div className="stats-grid stage-transition">

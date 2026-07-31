@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { EditableTitle } from '../components/EditableTitle.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { OverflowMenu } from '../components/OverflowMenu.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
@@ -11,7 +10,6 @@ import {
   getDeck,
   getSrsMap,
   listCards,
-  renameDeck,
   updateCard,
 } from '../storage/decks.js'
 import { formatDueLabel } from '../utils/format.js'
@@ -85,11 +83,6 @@ export function DeckEditorPage() {
       return hay.includes(q)
     })
   }, [cards, search])
-
-  async function handleRename(nextName) {
-    const updated = await renameDeck(deckId, nextName)
-    setDeck(updated)
-  }
 
   function resetFormFields() {
     setCardType(CARD_TYPES.FLASHCARD)
@@ -194,12 +187,7 @@ export function DeckEditorPage() {
   if (loading) {
     return (
       <div className="stack">
-        <div className="deck-view-header">
-          <div className="deck-view-heading">
-            <h1 className="page-title">Deck</h1>
-            <p className="page-sub muted loading-line">Loading…</p>
-          </div>
-        </div>
+        <p className="muted loading-line">Loading…</p>
       </div>
     )
   }
@@ -217,15 +205,10 @@ export function DeckEditorPage() {
 
   return (
     <div className="stack">
-      <div className="deck-view-header stage-transition">
-        <div className="deck-view-heading">
-          <EditableTitle value={deck.name} onSave={handleRename} />
-          <p className="page-sub">{cards.length} cards</p>
-        </div>
-      </div>
-
       <div className="row cards-toolbar">
-        <h2 className="section-heading">Cards</h2>
+        <p className="cards-count" aria-live="polite">
+          {cards.length} {cards.length === 1 ? 'card' : 'cards'}
+        </p>
         <div className="cards-toolbar-actions">
           <button type="button" className="btn btn-secondary" onClick={openAddModal}>
             + Add card

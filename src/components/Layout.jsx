@@ -1,10 +1,42 @@
-import { NavLink, Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { NavLink, Link, useLocation, useParams } from 'react-router-dom'
 import { useStudyUi } from '../context/StudyUiContext.jsx'
+import { getDeck, renameDeck } from '../storage/decks.js'
+import { EditableTitle } from './EditableTitle.jsx'
 import { PageTransition } from './PageTransition.jsx'
 
 export function Layout({ children }) {
   const { studyActive } = useStudyUi()
   const hideBottomTabs = studyActive
+  const { deckId } = useParams()
+  const location = useLocation()
+  const [deckName, setDeckName] = useState('')
+
+  const isDeckEditor = Boolean(deckId && location.pathname === `/decks/${deckId}`)
+
+  useEffect(() => {
+    let cancelled = false
+    if (!deckId) {
+      setDeckName('')
+      return undefined
+    }
+    ;(async () => {
+      const deck = await getDeck(deckId)
+      if (!cancelled) setDeckName(deck?.name || '')
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [deckId, location.pathname])
+
+  const handleRename = useCallback(
+    async (nextName) => {
+      if (!deckId) return
+      const updated = await renameDeck(deckId, nextName)
+      setDeckName(updated.name)
+    },
+    [deckId],
+  )
 
   return (
     <div
@@ -12,9 +44,23 @@ export function Layout({ children }) {
     >
       <header className="app-header">
         <div className="app-header-inner">
-          <Link className="brand" to="/">
-            JiaRecallr
-          </Link>
+          {deckId && deckName ? (
+            isDeckEditor ? (
+              <EditableTitle
+                value={deckName}
+                onSave={handleRename}
+                className="brand"
+              />
+            ) : (
+              <Link className="brand" to={`/decks/${deckId}`} title={deckName}>
+                {deckName}
+              </Link>
+            )
+          ) : (
+            <Link className="brand" to="/">
+              JiaRecallr
+            </Link>
+          )}
           <nav className="nav-links nav-links-top" aria-label="Main">
             <NavLink to="/" end>
               Decks

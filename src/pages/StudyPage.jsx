@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { BackButton } from '../components/BackButton.jsx'
 import { FillPrompt } from '../components/FillPrompt.jsx'
 import { FlashCard } from '../components/FlashCard.jsx'
 import { McqPrompt } from '../components/McqPrompt.jsx'
@@ -466,11 +465,7 @@ export function StudyPage() {
   if (loading) {
     return (
       <div className="stack">
-        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-        <div>
-          <h1 className="page-title">Study</h1>
-          <p className="page-sub muted loading-line">Loading…</p>
-        </div>
+        <p className="muted loading-line">Loading…</p>
       </div>
     )
   }
@@ -489,12 +484,6 @@ export function StudyPage() {
   if (!started) {
     return (
       <div key="study-setup" className="stack stage-transition">
-        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-        <div>
-          <h1 className="page-title">Study setup</h1>
-          <p className="page-sub">{deck?.name || '…'}</p>
-        </div>
-
         {error && <div className="banner error">{error}</div>}
 
         <section className="panel stack">

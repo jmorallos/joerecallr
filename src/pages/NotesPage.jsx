@@ -158,13 +158,6 @@ export function NotesPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1 className="page-title">Notes → cards</h1>
-        <p className="page-sub">
-          Build a prompt, paste it into your LLM, then paste the response back to parse cards.
-        </p>
-      </div>
-
       <section className="panel stack">
         <div className="field">
           <span className="field-label" id="format-label">

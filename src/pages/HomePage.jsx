@@ -117,11 +117,6 @@ export function HomePage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1 className="page-title">Decks</h1>
-        <p className="page-sub">Save decks, tag cards, and study with pressure or pacing.</p>
-      </div>
-
       <form className="panel stack" onSubmit={handleCreate}>
         <div className="field">
           <label htmlFor="new-deck">New deck name</label>

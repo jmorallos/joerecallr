@@ -160,11 +160,49 @@ a:hover {
   letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
+  min-width: 0;
+  max-width: min(52vw, 18rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brand:hover {
   text-decoration: none;
   color: var(--accent);
+}
+
+.editable-title-btn.brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.editable-title-btn.brand .editable-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editable-title-input.brand {
+  width: min(52vw, 18rem);
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
 }
 
 .nav-links {
@@ -807,16 +845,18 @@ a:hover {
   color: var(--danger);
 }
 
-.deck-view-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
 .cards-toolbar {
   justify-content: space-between;
   align-items: center;
   gap: 0.65rem;
+}
+
+.cards-count {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .cards-toolbar-actions {
@@ -825,10 +865,6 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   margin-left: auto;
-}
-
-.deck-view-heading .page-sub {
-  margin-bottom: 0;
 }
 
 .editable-title-btn {
@@ -885,13 +921,6 @@ a:hover {
   line-height: 1.2;
   box-shadow: 0 0 0 3px var(--accent-soft);
   outline: none;
-}
-
-@media (min-width: 640px) {
-  .deck-view-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }
 
 .back-btn {

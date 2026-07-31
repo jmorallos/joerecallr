@@ -63,13 +63,6 @@ const TIPS = [
 export function GuidePage() {
   return (
     <div className="stack">
-      <div>
-        <h1 className="page-title">How to use JiaRecallr</h1>
-        <p className="page-sub">
-          Flashcards with AI-assisted creation, pressure or pacing study, and spaced repetition—all local in your browser.
-        </p>
-      </div>
-
       <ol className="guide-list">
         {STEPS.map((step, i) => (
           <li key={step.title} className="guide-step panel">

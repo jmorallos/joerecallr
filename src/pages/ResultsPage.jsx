@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { BackButton } from '../components/BackButton.jsx'
 import { getDeck, listCards } from '../storage/decks.js'
 import { getLatestSession, getSession } from '../storage/sessions.js'
 import { formatDuration } from '../utils/format.js'
@@ -51,7 +50,6 @@ export function ResultsPage() {
   const { deckId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const [deck, setDeck] = useState(null)
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -65,7 +63,11 @@ export function ResultsPage() {
       try {
         const d = await getDeck(deckId)
         if (cancelled) return
-        setDeck(d)
+        if (!d) {
+          setSummary(null)
+          setError('Deck not found')
+          return
+        }
 
         const hasNavState = Boolean(location.state) && 'sessionId' in location.state
         const sessionId = location.state?.sessionId
@@ -97,7 +99,6 @@ export function ResultsPage() {
         if (!cancelled) {
           const model = buildViewModel(record, cardsById)
           setSummary(model)
-          // Default to first non-empty bucket
           if (model.weakCards.length) setCardView('weak')
           else if (model.goodCards.length) setCardView('good')
           else if (model.skippedCards.length) setCardView('skipped')
@@ -146,11 +147,7 @@ export function ResultsPage() {
   if (loading) {
     return (
       <div className="stack">
-        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-        <div>
-          <h1 className="page-title">Results</h1>
-          <p className="page-sub muted loading-line">Loading results…</p>
-        </div>
+        <p className="muted loading-line">Loading results…</p>
       </div>
     )
   }
@@ -158,7 +155,6 @@ export function ResultsPage() {
   if (!summary) {
     return (
       <div className="stack">
-        <BackButton to={`/decks/${deckId}`} label="Back to deck" />
         <div className="banner error">{error || 'No session results to show.'}</div>
         <Link className="btn" to={deckId ? `/study/${deckId}` : '/'}>
           Start a study session
@@ -175,15 +171,6 @@ export function ResultsPage() {
 
   return (
     <div className="stack">
-      <BackButton to={`/decks/${deckId}`} label="Back to deck" />
-      <div className="stage-transition">
-        <h1 className="page-title">Results</h1>
-        <p className="page-sub">
-          {deck?.name || 'Session complete'}
-          {summary.endedEarly ? ' · Ended early' : ''}
-        </p>
-      </div>
-
       <div className="stats-grid stage-transition">
         <div className="stat">
           <strong>

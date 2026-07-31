@@ -1,15 +1,32 @@
 import { useEffect, useState } from 'react'
 
+function readScrollTop() {
+  const main = document.querySelector('.app-main')
+  return Math.max(main?.scrollTop ?? 0, window.scrollY)
+}
+
+function scrollToTop() {
+  const main = document.querySelector('.app-main')
+  main?.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 export function ScrollToTopButton({ threshold = 320 }) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     function onScroll() {
-      setVisible(window.scrollY > threshold)
+      setVisible(readScrollTop() > threshold)
     }
+
     onScroll()
+    const main = document.querySelector('.app-main')
+    main?.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      main?.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [threshold])
 
   if (!visible) return null
@@ -19,7 +36,7 @@ export function ScrollToTopButton({ threshold = 320 }) {
       type="button"
       className="scroll-top-btn"
       aria-label="Scroll to top"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={scrollToTop}
     >
       <span aria-hidden="true">↑</span>
     </button>
