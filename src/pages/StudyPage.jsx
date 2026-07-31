@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton.jsx'
 import { FillPrompt } from '../components/FillPrompt.jsx'
 import { FlashCard } from '../components/FlashCard.jsx'
 import { McqPrompt } from '../components/McqPrompt.jsx'
@@ -26,6 +27,7 @@ import {
   toSessionRecord,
 } from '../core/sessionEngine.js'
 import { filterDueCards } from '../core/sm2.js'
+import { useConfirm } from '../hooks/useConfirm.jsx'
 import { applySessionRatings, getDeck, getSrsMap, listCards } from '../storage/decks.js'
 import { saveSession } from '../storage/sessions.js'
 
@@ -48,6 +50,7 @@ export function StudyPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { setStudyActive, endSessionCleanly } = useStudyUi()
+  const [confirm, confirmDialog] = useConfirm()
   const restudyIds = location.state?.cardIds || location.state?.weakCardIds || null
 
   const [deck, setDeck] = useState(null)
@@ -222,16 +225,16 @@ export function StudyPage() {
     finishSessionAndGo({ ...sess, endedEarly: true }, queue)
   }
 
-  function restartSession() {
+  async function restartSession() {
     const cfg = restartConfigRef.current
     if (!cfg?.pool?.length) return
-    if (
-      !window.confirm(
-        'Restart and discard this session’s ratings? Nothing will be saved.',
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Restart session?',
+      message: 'Restart and discard this session’s ratings? Nothing will be saved.',
+      confirmLabel: 'Restart',
+      danger: true,
+    })
+    if (!ok) return
     lockedRef.current = false
     startWithCards(cfg.pool, cfg.studyMode, cfg.seconds)
   }
@@ -474,9 +477,7 @@ export function StudyPage() {
     return (
       <div className="stack">
         <div className="banner error">{error}</div>
-        <Link className="btn btn-secondary" to="/">
-          Back
-        </Link>
+        <BackButton to="/" label="Back to decks" />
       </div>
     )
   }
@@ -484,6 +485,7 @@ export function StudyPage() {
   if (!started) {
     return (
       <div key="study-setup" className="stack stage-transition">
+        {confirmDialog}
         {error && <div className="banner error">{error}</div>}
 
         <section className="panel stack">
@@ -617,6 +619,7 @@ export function StudyPage() {
 
   return (
     <div key="study-session" className="study-shell stage-transition">
+      {confirmDialog}
       <div className="study-progress">
         <span>
           {index + 1} / {queueCards.length}

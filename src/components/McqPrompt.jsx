@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useState } from 'react'
-
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
 export function McqPrompt({

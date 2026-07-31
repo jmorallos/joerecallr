@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 /**
- * Reset scroll on route change without remounting pages.
- * Remounting (key=pathname) + opacity:0 enter was causing a flash on every nav.
+ * Soft enter on route change + scroll reset.
+ * Starts near full opacity so nav never flashes blank.
  */
 export function PageTransition({ children }) {
   const location = useLocation()
@@ -14,5 +14,9 @@ export function PageTransition({ children }) {
     window.scrollTo(0, 0)
   }, [location.pathname])
 
-  return children
+  return (
+    <div key={location.pathname} className="page-view">
+      {children}
+    </div>
+  )
 }

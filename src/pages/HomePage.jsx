@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { DeckOverflowMenu } from '../components/DeckOverflowMenu.jsx'
+import { useConfirm } from '../hooks/useConfirm.jsx'
 import {
   downloadDeckJson,
   exportDeckBundle,
@@ -13,6 +14,7 @@ import { createAndSaveDeck, deleteDeck, getDeckStats, listDecks } from '../stora
 export function HomePage() {
   const navigate = useNavigate()
   const importRef = useRef(null)
+  const [confirm, confirmDialog] = useConfirm()
   const [decks, setDecks] = useState([])
   const [stats, setStats] = useState({})
   const [name, setName] = useState('')
@@ -53,7 +55,13 @@ export function HomePage() {
   }
 
   async function handleDelete(deck) {
-    if (!window.confirm(`Delete “${deck.name}” and all its cards?`)) return
+    const ok = await confirm({
+      title: 'Delete deck?',
+      message: `Delete “${deck.name}” and all its cards? This cannot be undone.`,
+      confirmLabel: 'Delete deck',
+      danger: true,
+    })
+    if (!ok) return
     await deleteDeck(deck.id)
     await refresh({ quiet: true })
   }
@@ -89,9 +97,13 @@ export function HomePage() {
       const text = await file.text()
       const parsed = JSON.parse(text)
       if (importMode === 'replace') {
-        const ok = window.confirm(
-          'Replace existing decks that share the same name? Matching decks will be deleted and recreated from the file.',
-        )
+        const ok = await confirm({
+          title: 'Replace matching decks?',
+          message:
+            'Replace existing decks that share the same name? Matching decks will be deleted and recreated from the file.',
+          confirmLabel: 'Replace',
+          danger: true,
+        })
         if (!ok) return
       }
 
@@ -117,6 +129,7 @@ export function HomePage() {
 
   return (
     <div className="stack">
+      {confirmDialog}
       <form className="panel stack" onSubmit={handleCreate}>
         <div className="field">
           <label htmlFor="new-deck">New deck name</label>

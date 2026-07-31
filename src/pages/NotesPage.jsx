@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
 import {
   ANSWER_STYLES,
   buildFillPrompt,
@@ -19,6 +20,12 @@ import {
 const NOTE_FILE_ACCEPT =
   '.txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
+function draftTypeLabel(type) {
+  if (type === CARD_TYPES.MCQ) return 'MCQ'
+  if (type === CARD_TYPES.FILL) return 'Fill-in'
+  return 'Flashcard'
+}
+
 export function NotesPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -32,6 +39,7 @@ export function NotesPage() {
   const [response, setResponse] = useState('')
   const [drafts, setDrafts] = useState([])
   const [parseErrors, setParseErrors] = useState([])
+  const [parseWarnings, setParseWarnings] = useState([])
   const [decks, setDecks] = useState([])
   const [targetDeckId, setTargetDeckId] = useState(location.state?.deckId || '')
   const [newDeckName, setNewDeckName] = useState('')
@@ -64,6 +72,11 @@ export function NotesPage() {
     return buildFlashcardPrompt(notes, opts)
   }, [notes, topic, coverage, answerStyle, format])
 
+  const incompleteCount = useMemo(
+    () => drafts.filter((c) => !String(c.front || '').trim()).length,
+    [drafts],
+  )
+
   async function copyPrompt() {
     if (!prompt) return
     await navigator.clipboard.writeText(prompt)
@@ -94,11 +107,26 @@ export function NotesPage() {
   }
 
   function handleParse() {
-    const { cards, errors, format: resolvedFormat } = parseStudyResponse(response, format)
+    const {
+      cards,
+      errors,
+      warnings = [],
+      format: resolvedFormat,
+    } = parseStudyResponse(response, format)
     if (resolvedFormat && resolvedFormat !== format) setFormat(resolvedFormat)
     setDrafts(cards)
     setParseErrors(errors)
-    setMessage(cards.length ? `Parsed ${cards.length} cards.` : '')
+    setParseWarnings(warnings)
+    if (cards.length) {
+      const skipped = (errors || []).filter((e) => /skipped/i.test(e)).length
+      setMessage(
+        skipped
+          ? `Parsed ${cards.length} cards (${skipped} skipped). Review before saving.`
+          : `Parsed ${cards.length} cards. Review before saving.`,
+      )
+    } else {
+      setMessage('')
+    }
   }
 
   function updateDraft(index, patch) {
@@ -135,6 +163,17 @@ export function NotesPage() {
     setDrafts((prev) => prev.filter((_, i) => i !== index))
   }
 
+  function clearAllDrafts() {
+    setDrafts([])
+    setParseErrors([])
+    setParseWarnings([])
+    setMessage('')
+  }
+
+  function discardIncomplete() {
+    setDrafts((prev) => prev.filter((c) => String(c.front || '').trim()))
+  }
+
   async function ensureDeckId() {
     if (targetDeckId) return targetDeckId
     const name = newDeckName.trim() || topic.trim() || 'Notes deck'
@@ -159,65 +198,40 @@ export function NotesPage() {
   return (
     <div className="stack">
       <section className="panel stack">
+        <h2 className="notes-step-title">1 · Build prompt</h2>
+
         <div className="field">
           <span className="field-label" id="format-label">
             Format
           </span>
           <div className="choice-grid choice-grid-3" role="radiogroup" aria-labelledby="format-label">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={format === 'flashcard'}
-              className={`choice-chip${format === 'flashcard' ? ' active' : ''}`}
-              onClick={() => {
-                setFormat('flashcard')
-                setDrafts([])
-                setParseErrors([])
-                setMessage('')
-              }}
-            >
-              Flashcards
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={format === 'mcq'}
-              className={`choice-chip${format === 'mcq' ? ' active' : ''}`}
-              onClick={() => {
-                setFormat('mcq')
-                setDrafts([])
-                setParseErrors([])
-                setMessage('')
-              }}
-            >
-              Multiple choice
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={format === 'fill'}
-              className={`choice-chip${format === 'fill' ? ' active' : ''}`}
-              onClick={() => {
-                setFormat('fill')
-                setDrafts([])
-                setParseErrors([])
-                setMessage('')
-              }}
-            >
-              Fill-in
-            </button>
+            {[
+              { value: 'flashcard', label: 'Flashcards' },
+              { value: 'mcq', label: 'Multiple choice' },
+              { value: 'fill', label: 'Fill-in' },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={format === opt.value}
+                className={`choice-chip${format === opt.value ? ' active' : ''}`}
+                onClick={() => setFormat(opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
+          <p className="field-hint">
+            Changing Format updates the prompt only — drafts stay until you Parse again.
+          </p>
         </div>
 
         <div className="field">
           <span className="field-label" id="answer-style-label">
             Answer style
           </span>
-          <div
-            className="choice-grid"
-            role="radiogroup"
-            aria-labelledby="answer-style-label"
-          >
+          <div className="choice-grid" role="radiogroup" aria-labelledby="answer-style-label">
             <button
               type="button"
               role="radio"
@@ -253,15 +267,12 @@ export function NotesPage() {
             placeholder="e.g. Cell respiration"
           />
         </div>
+
         <div className="field">
           <span className="field-label" id="coverage-label">
             Coverage
           </span>
-          <div
-            className="choice-grid"
-            role="radiogroup"
-            aria-labelledby="coverage-label"
-          >
+          <div className="choice-grid" role="radiogroup" aria-labelledby="coverage-label">
             {[
               { value: COVERAGE_MODES.AUTO, label: 'Auto' },
               { value: COVERAGE_MODES.ESSENTIAL, label: 'Essential' },
@@ -288,30 +299,25 @@ export function NotesPage() {
             {coverage === COVERAGE_MODES.THOROUGH && 'Deep coverage (~30–60+).'}
           </p>
         </div>
+
         <div className="field">
           <label htmlFor="notes">Your notes</label>
-          <div className="notes-tips">
-            <p className="notes-tips-title">Tips for better cards</p>
+          <details className="notes-tips">
+            <summary className="notes-tips-title">Tips for better cards</summary>
             <ul>
               <li>
-                Don’t paste a whole PDF book — copy only the chapter or section you need into
-                this box.
+                Don’t paste a whole PDF book — copy only the chapter or section you need.
               </li>
-              <li>One topic per run; set Topic / tags so Study can filter later.</li>
+              <li>One topic per run; set Topic so Study can filter later.</li>
               <li>
-                Tell the LLM: “Concept questions only — no authors, publishers, or chapter
-                numbers.”
-              </li>
-              <li>
-                Match Format to the prompt you copied (Parse can also detect MCQ vs Q&amp;A
-                shape).
+                If Claude builds a quiz UI, reply: “Output the same cards as a raw JSON array
+                only.”
               </li>
               <li>
-                Edit drafts before Save. More tips in the{' '}
-                <Link to="/guide">Guide</Link>.
+                More in the <Link to="/guide">Guide</Link>.
               </li>
             </ul>
-          </div>
+          </details>
           <div className="notes-import-row">
             <div className="file-hitbox" aria-hidden="true">
               <input
@@ -331,15 +337,11 @@ export function NotesPage() {
               {importing ? 'Importing…' : 'Import file'}
             </button>
             <p className="field-hint notes-import-hint">
-              .txt, .md, .docx, or .pdf — prefer a short extract, not the full book
+              .txt, .md, .docx, or .pdf
               {importSource ? ` · from ${importSource}` : ''}
             </p>
           </div>
-          {importError && (
-            <div className="banner error" style={{ marginBottom: '0.65rem' }}>
-              {importError}
-            </div>
-          )}
+          {importError && <div className="banner error">{importError}</div>}
           <textarea
             id="notes"
             value={notes}
@@ -347,6 +349,7 @@ export function NotesPage() {
             placeholder="Paste, type, or import study notes…"
           />
         </div>
+
         <div className="field">
           <label htmlFor="prompt">Generated prompt</label>
           <textarea id="prompt" value={prompt} readOnly className="notes-prompt-area" />
@@ -357,8 +360,9 @@ export function NotesPage() {
       </section>
 
       <section className="panel stack">
+        <h2 className="notes-step-title">2 · Paste &amp; parse</h2>
         <div className="field">
-          <label htmlFor="response">Paste LLM response</label>
+          <label htmlFor="response">LLM response</label>
           <textarea
             id="response"
             value={response}
@@ -380,6 +384,13 @@ export function NotesPage() {
         >
           Parse cards
         </button>
+        {parseWarnings.length > 0 && (
+          <div className="banner">
+            {parseWarnings.map((w) => (
+              <div key={w}>{w}</div>
+            ))}
+          </div>
+        )}
         {parseErrors.length > 0 && (
           <div className="banner error">
             {parseErrors.map((err) => (
@@ -387,14 +398,28 @@ export function NotesPage() {
             ))}
           </div>
         )}
-        {message && <div className="banner">{message}</div>}
+        {message && !drafts.length && <div className="banner">{message}</div>}
       </section>
 
       {drafts.length > 0 && (
         <section ref={saveSectionRef} className="panel stack">
-          <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.2rem' }}>
-            Save {drafts.length} cards
-          </h2>
+          <h2 className="notes-step-title">3 · Review &amp; save</h2>
+          {message && <div className="banner">{message}</div>}
+          {parseWarnings.length > 0 && (
+            <div className="banner">
+              {parseWarnings.map((w) => (
+                <div key={`save-${w}`}>{w}</div>
+              ))}
+            </div>
+          )}
+          {parseErrors.length > 0 && (
+            <div className="banner error">
+              {parseErrors.map((err) => (
+                <div key={`save-${err}`}>{err}</div>
+              ))}
+            </div>
+          )}
+
           <div className="field">
             <label htmlFor="target-deck">Save to deck</label>
             <select
@@ -423,34 +448,33 @@ export function NotesPage() {
           )}
           <div className="action-stack">
             <button className="btn" type="button" onClick={saveDrafts}>
-              Save cards
+              Save {drafts.length - incompleteCount} cards
             </button>
-            <Link className="btn btn-secondary" to="/">
-              Cancel
-            </Link>
+            <button className="btn btn-secondary" type="button" onClick={clearAllDrafts}>
+              Discard all drafts
+            </button>
+            {incompleteCount > 0 && (
+              <button className="btn btn-ghost" type="button" onClick={discardIncomplete}>
+                Remove {incompleteCount} empty
+              </button>
+            )}
           </div>
 
           <div className="draft-preview-header">
-            <h3 className="draft-preview-title">Preview</h3>
-            <p className="field-hint">Expand to edit or remove a card before saving.</p>
+            <h3 className="draft-preview-title">Preview ({drafts.length})</h3>
+            <p className="field-hint">Expand a card to edit.</p>
           </div>
           <ul className="card-list draft-preview-list">
             {drafts.map((card, i) => (
               <li key={`draft-${i}`} className="card-item draft-preview-item">
                 <details>
                   <summary className="draft-preview-summary">
-                    <span className="tag">
-                      {card.type === CARD_TYPES.MCQ
-                        ? 'MCQ'
-                        : card.type === CARD_TYPES.FILL
-                          ? 'Fill-in'
-                          : 'Flashcard'}
-                    </span>
+                    <span className="tag">{draftTypeLabel(card.type)}</span>
                     <span className="draft-preview-front">
                       {card.front || '(empty front)'}
                     </span>
                   </summary>
-                  <div className="draft-preview-body stack" style={{ gap: '0.55rem' }}>
+                  <div className="draft-preview-body stack">
                     <div className="field">
                       <label htmlFor={`draft-front-${i}`}>
                         {card.type === CARD_TYPES.MCQ
@@ -461,13 +485,13 @@ export function NotesPage() {
                       </label>
                       <textarea
                         id={`draft-front-${i}`}
+                        className="draft-edit-area"
                         value={card.front || ''}
                         onChange={(e) => updateDraft(i, { front: e.target.value })}
-                        style={{ minHeight: 72, maxHeight: '16vh' }}
                       />
                     </div>
                     {card.type === CARD_TYPES.MCQ ? (
-                      <div className="stack" style={{ gap: '0.45rem' }}>
+                      <div className="draft-mcq-choices">
                         {(card.choices || []).map((choice, ci) => (
                           <div className="field" key={`draft-${i}-c-${ci}`}>
                             <label htmlFor={`draft-choice-${i}-${ci}`}>
@@ -500,9 +524,9 @@ export function NotesPage() {
                           </label>
                           <textarea
                             id={`draft-back-${i}`}
+                            className="draft-edit-area"
                             value={card.back || ''}
                             onChange={(e) => updateDraft(i, { back: e.target.value })}
-                            style={{ minHeight: 72, maxHeight: '16vh' }}
                           />
                         </div>
                         {card.type === CARD_TYPES.FILL && (
@@ -556,6 +580,7 @@ export function NotesPage() {
           </ul>
         </section>
       )}
+      <ScrollToTopButton />
     </div>
   )
 }

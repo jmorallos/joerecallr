@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 export function Modal({ open, title, onClose, children, closeOnBackdrop = true }) {
   const titleId = useId()
@@ -25,7 +26,7 @@ export function Modal({ open, title, onClose, children, closeOnBackdrop = true }
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="presentation"
@@ -55,6 +56,7 @@ export function Modal({ open, title, onClose, children, closeOnBackdrop = true }
         </div>
         <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

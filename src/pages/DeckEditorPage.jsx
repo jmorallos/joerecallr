@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { OverflowMenu } from '../components/OverflowMenu.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
 import { CARD_TYPES, isFill, isMcq } from '../core/models.js'
+import { useConfirm } from '../hooks/useConfirm.jsx'
 import {
   addCard,
   deleteCard,
@@ -19,6 +21,7 @@ const EMPTY_CHOICES = ['', '', '', '']
 export function DeckEditorPage() {
   const { deckId } = useParams()
   const navigate = useNavigate()
+  const [confirm, confirmDialog] = useConfirm()
   const [deck, setDeck] = useState(null)
   const [cards, setCards] = useState([])
   const [srsMap, setSrsMap] = useState({})
@@ -178,7 +181,13 @@ export function DeckEditorPage() {
   }
 
   async function handleDeleteCard(card) {
-    if (!window.confirm('Delete this card?')) return
+    const ok = await confirm({
+      title: 'Delete card?',
+      message: 'This card will be removed from the deck.',
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
     await deleteCard(card.id)
     if (editingId === card.id) closeModal()
     await refresh({ quiet: true })
@@ -196,15 +205,14 @@ export function DeckEditorPage() {
     return (
       <div className="stack">
         <div className="banner error">{error || 'Deck not found'}</div>
-        <Link className="btn btn-secondary" to="/">
-          Back to decks
-        </Link>
+        <BackButton to="/" label="Back to decks" />
       </div>
     )
   }
 
   return (
     <div className="stack">
+      {confirmDialog}
       <div className="row cards-toolbar">
         <p className="cards-count" aria-live="polite">
           {cards.length} {cards.length === 1 ? 'card' : 'cards'}

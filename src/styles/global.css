@@ -83,6 +83,22 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Full-route page enter — soft so chrome never flashes blank */
+.page-view {
+  animation: page-enter var(--motion-page) var(--ease-out) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0.88;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* In-page content swaps (study cards, loaded lists) — not full route changes */
 .stage-transition {
   animation: stage-enter var(--motion-fast) var(--ease-out) both;
@@ -100,6 +116,7 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-view,
   .stage-transition {
     animation: none;
   }
@@ -976,14 +993,17 @@ a:hover {
   z-index: 60;
   background: rgba(26, 43, 54, 0.45);
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 .modal-dialog {
   width: min(100%, 520px);
   max-height: min(92dvh, 720px);
+  height: fit-content;
+  flex: 0 0 auto;
   overflow: auto;
   background: var(--surface-raised);
   border-radius: var(--radius) var(--radius) 0 0;
@@ -1031,7 +1051,7 @@ a:hover {
 
 @media (min-width: 640px) {
   .modal-backdrop {
-    align-items: center;
+    justify-content: center;
     padding: 1.5rem;
   }
 
@@ -1177,6 +1197,7 @@ a:hover {
   margin-top: 0.55rem;
   padding-top: 0.55rem;
   border-top: 1px solid var(--border);
+  gap: 0.5rem;
 }
 
 /* Study focus shell */
@@ -1589,7 +1610,7 @@ a:hover {
 
 .notes-tips {
   margin: 0 0 0.75rem;
-  padding: 0.75rem 0.85rem;
+  padding: 0.55rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
@@ -1599,14 +1620,38 @@ a:hover {
 }
 
 .notes-tips-title {
-  margin: 0 0 0.4rem;
+  margin: 0;
   font-weight: 700;
   font-size: 0.92rem;
   color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.notes-tips-title::-webkit-details-marker {
+  display: none;
+}
+
+.notes-tips-title::before {
+  content: '';
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.45rem;
+  margin-bottom: 0.1rem;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(-45deg);
+  vertical-align: middle;
+}
+
+.notes-tips[open] > .notes-tips-title::before {
+  transform: rotate(45deg);
+  margin-bottom: 0;
 }
 
 .notes-tips ul {
-  margin: 0;
+  margin: 0.55rem 0 0.15rem;
   padding-left: 1.1rem;
   color: var(--ink-muted);
   display: flex;
@@ -1617,6 +1662,25 @@ a:hover {
 
 .notes-tips a {
   font-weight: 700;
+}
+
+.notes-step-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.draft-edit-area {
+  min-height: 64px;
+  max-height: 14vh;
+}
+
+.draft-mcq-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
 .action-stack {
@@ -1701,12 +1765,11 @@ a:hover {
     min-height: 48px;
     color: var(--ink-muted);
     text-decoration: none;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.82rem;
-    border-radius: var(--radius-sm);
-    transition:
-      color var(--motion-fast) ease,
-      background-color var(--motion-fast) ease;
+    border-radius: 0;
+    background: transparent;
+    transition: color var(--motion-fast) ease;
   }
 
   .bottom-tab:hover {
@@ -1716,7 +1779,8 @@ a:hover {
 
   .bottom-tab.active {
     color: var(--accent);
-    background: var(--accent-soft);
+    font-weight: 700;
+    background: transparent;
   }
 
   .flash-stage {

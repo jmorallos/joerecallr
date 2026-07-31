@@ -49,6 +49,12 @@ const FILL_ANSWER_STYLE_COPY = {
     'Answer style: Name it. Prefer cues for a specific term, name, date, symbol, or short phrase. Front should use a blank (_____) or a naming prompt. The answer (back) must be that named item only — a word or short phrase.',
 }
 
+const OUTPUT_JSON_RULES = `Return ONLY a raw JSON array I can paste into another app.
+Do not build an interactive quiz, artifact, UI, HTML, or React component.
+No markdown fences, no commentary before or after the array.
+Escape special characters properly (e.g. backslash as \\\\ , quotes as \\").
+Every item needs a non-empty "back" (primary answer).`
+
 /**
  * Soft target range from note length (words). Used only for Auto mode hints.
  */
@@ -105,6 +111,8 @@ ${styleLine}
 Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
 {"front":"question","back":"answer","tags":["${tagHint}"]}
 
+${OUTPUT_JSON_RULES}
+
 Notes:
 """
 ${String(notes).trim()}
@@ -147,6 +155,8 @@ Each question must have exactly 4 choices: 1 correct answer and 3 plausible dist
 Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
 {"front":"question","choices":["choice A","choice B","choice C","choice D"],"correctIndex":0,"tags":["${tagHint}"]}
 
+${OUTPUT_JSON_RULES}
+
 Notes:
 """
 ${String(notes).trim()}
@@ -188,6 +198,8 @@ Each card is answered by typing a short response. Put the expected answer in "ba
 
 Return ONLY a JSON array. No markdown fences, no commentary. Each item must be:
 {"front":"cue with _____ or short prompt","back":"expected answer","acceptedAnswers":["alias"],"tags":["${tagHint}"]}
+
+${OUTPUT_JSON_RULES}
 
 Notes:
 """

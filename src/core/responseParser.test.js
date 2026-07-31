@@ -82,11 +82,12 @@ describe('parseStudyResponse', () => {
         tags: ['history'],
       },
     ])
-    const { cards, errors, format } = parseStudyResponse(paste, 'fill')
+    const { cards, errors, warnings, format } = parseStudyResponse(paste, 'fill')
     expect(format).toBe('mcq')
     expect(cards).toHaveLength(1)
     expect(cards[0].type).toBe(CARD_TYPES.MCQ)
-    expect(errors[0]).toMatch(/Multiple choice/i)
+    expect(warnings[0]).toMatch(/Multiple choice/i)
+    expect(errors).toEqual([])
   })
 
   it('auto-routes front+back JSON when Format is mcq', () => {

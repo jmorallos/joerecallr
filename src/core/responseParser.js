@@ -315,7 +315,8 @@ export function parseStudyResponse(text, format = 'flashcard') {
   return {
     ...result,
     format: effective,
-    errors: [...notes, ...(result.errors || [])],
+    warnings: notes,
+    errors: result.errors || [],
   }
 }
 

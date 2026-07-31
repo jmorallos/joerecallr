@@ -9,7 +9,7 @@ const STEPS = [
   },
   {
     title: 'Tip for AI replies',
-    body: 'Ask the model for a JSON array only. If ChatGPT leaves raw quotes inside answers (like "In God We Trust"), JiaRecallr tries to repair them—refresh and parse again if needed. Gemini often returns cleaner JSON.',
+    body: 'Ask the model for a JSON array only — not an interactive quiz or Artifact. If Claude builds a UI, reply: “Output the same cards as a raw JSON array only.” If ChatGPT leaves raw quotes inside answers, JiaRecallr tries to repair them. Gemini often returns cleaner JSON.',
   },
   {
     title: 'Study setup',

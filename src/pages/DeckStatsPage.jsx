@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton.jsx'
 import { aggregateSessionStats } from '../core/sessionEngine.js'
+import { useConfirm } from '../hooks/useConfirm.jsx'
 import { getDeck, resetSrsForDeck } from '../storage/decks.js'
 import { clearSessionsForDeck, listSessionsByDeck } from '../storage/sessions.js'
 import { formatDuration, formatShortDateTime } from '../utils/format.js'
 
 export function DeckStatsPage() {
   const { deckId } = useParams()
+  const [confirm, confirmDialog] = useConfirm()
   const [deck, setDeck] = useState(null)
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -31,26 +34,27 @@ export function DeckStatsPage() {
   const aggregates = useMemo(() => aggregateSessionStats(sessions), [sessions])
 
   async function handleClearHistory() {
-    if (
-      !window.confirm(
-        'Clear study history for this deck? Spaced-repetition schedules will stay.',
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Clear study history?',
+      message: 'Clear study history for this deck? Spaced-repetition schedules will stay.',
+      confirmLabel: 'Clear history',
+      danger: true,
+    })
+    if (!ok) return
     await clearSessionsForDeck(deckId)
     setMessage('Study history cleared.')
     await refresh({ quiet: true })
   }
 
   async function handleResetSrs() {
-    if (
-      !window.confirm(
+    const ok = await confirm({
+      title: 'Reset spaced repetition?',
+      message:
         'Reset spaced repetition for this deck? All cards will be due now. History is kept.',
-      )
-    ) {
-      return
-    }
+      confirmLabel: 'Reset SRS',
+      danger: true,
+    })
+    if (!ok) return
     await resetSrsForDeck(deckId)
     setMessage('Spaced repetition reset. All cards are due now.')
   }
@@ -67,15 +71,14 @@ export function DeckStatsPage() {
     return (
       <div className="stack">
         <div className="banner error">Deck not found</div>
-        <Link className="btn btn-secondary" to="/">
-          Back to decks
-        </Link>
+        <BackButton to="/" label="Back to decks" />
       </div>
     )
   }
 
   return (
     <div className="stack">
+      {confirmDialog}
       {message && <div className="banner">{message}</div>}
 
       <div className="stats-grid stage-transition">

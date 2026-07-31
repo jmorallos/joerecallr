@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BackButton } from '../components/BackButton.jsx'
 import { getDeck, listCards } from '../storage/decks.js'
 import { getLatestSession, getSession } from '../storage/sessions.js'
 import { formatDuration } from '../utils/format.js'
@@ -156,6 +157,7 @@ export function ResultsPage() {
     return (
       <div className="stack">
         <div className="banner error">{error || 'No session results to show.'}</div>
+        <BackButton to={deckId ? `/decks/${deckId}` : '/'} label="Back to deck" />
         <Link className="btn" to={deckId ? `/study/${deckId}` : '/'}>
           Start a study session
         </Link>
