@@ -1683,6 +1683,74 @@ a:hover {
   letter-spacing: -0.02em;
 }
 
+.save-dest-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.save-dest-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.save-dest-option.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.save-dest-option.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.save-dest-option input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.save-dest-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.save-dest-copy {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.save-dest-warn {
+  color: var(--warn);
+}
+
+.text-link-btn {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.text-link-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .draft-edit-area {
   min-height: 64px;
   max-height: 14vh;

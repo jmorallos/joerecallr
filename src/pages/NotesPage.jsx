@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { SaveDeckModal } from '../components/SaveDeckModal.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
 import {
   ANSWER_STYLES,
@@ -41,8 +42,9 @@ export function NotesPage() {
   const [parseErrors, setParseErrors] = useState([])
   const [parseWarnings, setParseWarnings] = useState([])
   const [decks, setDecks] = useState([])
-  const [targetDeckId, setTargetDeckId] = useState(location.state?.deckId || '')
-  const [newDeckName, setNewDeckName] = useState('')
+  const [preferDeckId, setPreferDeckId] = useState(location.state?.deckId || '')
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState('')
   const [importing, setImporting] = useState(false)
@@ -52,8 +54,7 @@ export function NotesPage() {
   useEffect(() => {
     listDecks().then((list) => {
       setDecks(list)
-      if (!targetDeckId && list[0]) setTargetDeckId(list[0].id)
-      if (location.state?.deckId) setTargetDeckId(location.state.deckId)
+      if (location.state?.deckId) setPreferDeckId(location.state.deckId)
     })
   }, [location.state?.deckId])
 
@@ -76,6 +77,14 @@ export function NotesPage() {
     () => drafts.filter((c) => !String(c.front || '').trim()).length,
     [drafts],
   )
+
+  const usableCount = drafts.length - incompleteCount
+
+  const suggestedDeckName = useMemo(() => {
+    const fromTopic = topic.trim()
+    if (fromTopic) return fromTopic
+    return ''
+  }, [topic])
 
   async function copyPrompt() {
     if (!prompt) return
@@ -174,29 +183,57 @@ export function NotesPage() {
     setDrafts((prev) => prev.filter((c) => String(c.front || '').trim()))
   }
 
-  async function ensureDeckId() {
-    if (targetDeckId) return targetDeckId
-    const name = newDeckName.trim() || topic.trim() || 'Notes deck'
-    const deck = await createAndSaveDeck(name)
-    setDecks((prev) => [deck, ...prev])
-    setTargetDeckId(deck.id)
-    return deck.id
-  }
-
-  async function saveDrafts() {
+  function openSaveModal() {
     const usable = drafts.filter((c) => String(c.front || '').trim())
     if (!usable.length) {
       setMessage('Add at least one card with a front/question before saving.')
       return
     }
-    const deckId = await ensureDeckId()
-    await addCardsBulk(deckId, usable)
-    setMessage(`Saved ${usable.length} cards.`)
-    navigate(`/decks/${deckId}`, {})
+    setSaveOpen(true)
+  }
+
+  async function commitSave(choice) {
+    const usable = drafts.filter((c) => String(c.front || '').trim())
+    if (!usable.length) {
+      setMessage('Add at least one card with a front/question before saving.')
+      setSaveOpen(false)
+      return
+    }
+
+    setSaving(true)
+    try {
+      let deckId = choice.deckId
+      if (choice.mode === 'new') {
+        const deck = await createAndSaveDeck(choice.name)
+        setDecks((prev) => [deck, ...prev])
+        deckId = deck.id
+      }
+      await addCardsBulk(deckId, usable)
+      setSaveOpen(false)
+      setMessage(`Saved ${usable.length} cards.`)
+      navigate(`/decks/${deckId}`, {})
+    } catch (err) {
+      setMessage(err?.message || 'Could not save cards.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="stack">
+      <SaveDeckModal
+        open={saveOpen}
+        cardCount={usableCount}
+        decks={decks}
+        initialMode={preferDeckId ? 'existing' : 'new'}
+        initialDeckId={preferDeckId}
+        suggestedName={suggestedDeckName}
+        saving={saving}
+        onClose={() => {
+          if (!saving) setSaveOpen(false)
+        }}
+        onConfirm={commitSave}
+      />
       <section className="panel stack">
         <h2 className="notes-step-title">1 · Build prompt</h2>
 
@@ -420,35 +457,9 @@ export function NotesPage() {
             </div>
           )}
 
-          <div className="field">
-            <label htmlFor="target-deck">Save to deck</label>
-            <select
-              id="target-deck"
-              value={targetDeckId}
-              onChange={(e) => setTargetDeckId(e.target.value)}
-            >
-              <option value="">Create new deck…</option>
-              {decks.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {!targetDeckId && (
-            <div className="field">
-              <label htmlFor="new-deck-from-notes">New deck name</label>
-              <input
-                id="new-deck-from-notes"
-                value={newDeckName}
-                onChange={(e) => setNewDeckName(e.target.value)}
-                placeholder={topic || 'Notes deck'}
-              />
-            </div>
-          )}
           <div className="action-stack">
-            <button className="btn" type="button" onClick={saveDrafts}>
-              Save {drafts.length - incompleteCount} cards
+            <button className="btn" type="button" onClick={openSaveModal}>
+              Save {usableCount} cards…
             </button>
             <button className="btn btn-secondary" type="button" onClick={clearAllDrafts}>
               Discard all drafts
@@ -459,6 +470,9 @@ export function NotesPage() {
               </button>
             )}
           </div>
+          <p className="field-hint">
+            You’ll name a new deck or confirm adding to an existing one before anything is saved.
+          </p>
 
           <div className="draft-preview-header">
             <h3 className="draft-preview-title">Preview ({drafts.length})</h3>
