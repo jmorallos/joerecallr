@@ -2,8 +2,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
+import { Analytics } from '@vercel/analytics/react'
 import { registerSW } from 'virtual:pwa-register'
-import { Analytics } from "@vercel/analytics/react";
 import App from './App.jsx'
 import './styles/global.css'
 
@@ -54,9 +54,12 @@ function PwaUpdateToast() {
 
 void initNativeShell()
 
+const isNative = Capacitor.isNativePlatform()
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
     <PwaUpdateToast />
+    {!isNative && <Analytics />}
   </StrictMode>,
 )
