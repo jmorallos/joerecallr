@@ -4,8 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Relative asset URLs so Capacitor Android WebView resolves bundles correctly.
-  base: './',
+  // Absolute base for web/PWA deep links (Vercel refresh). Capacitor overrides via --base=./
+  base: '/',
   plugins: [
     react(),
     VitePWA({
