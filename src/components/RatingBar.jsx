@@ -17,17 +17,22 @@ export function RatingBar({
     <div className="rating-dock">
       {hint ? <p className="rating-hint">{hint}</p> : null}
       <div className="rating-bar" role="group" aria-label="Rate this card">
-        {BUTTONS.map((btn) => (
-          <button
-            key={btn.rating}
-            type="button"
-            className={`${btn.className}${suggestedRating === btn.rating ? ' rating-suggested' : ''}`}
-            disabled={disabled}
-            onClick={() => onRate(btn.rating)}
-          >
-            {btn.label}
-          </button>
-        ))}
+        {BUTTONS.map((btn) => {
+          const isSuggested = suggestedRating === btn.rating
+          return (
+            <button
+              key={btn.rating}
+              type="button"
+              className={`${btn.className}${isSuggested ? ' rating-suggested' : ''}`}
+              disabled={disabled}
+              aria-pressed={isSuggested || undefined}
+              title={isSuggested ? `Suggested: ${btn.label}` : undefined}
+              onClick={() => onRate(btn.rating)}
+            >
+              {btn.label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

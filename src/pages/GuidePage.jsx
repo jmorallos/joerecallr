@@ -21,7 +21,7 @@ const STEPS = [
   },
   {
     title: 'Results & scheduling',
-    body: 'During a session, use End session (save progress so far) or Restart (discard). Afterward, check Stats on the deck for history; you can clear history or reset spaced repetition separately.',
+    body: 'During a session: End session saves ratings so far and opens results. Navigating away offers Save & leave (same) or Leave without saving. Restart discards the session and starts over.',
   },
 ]
 

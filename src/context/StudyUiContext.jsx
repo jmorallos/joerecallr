@@ -6,20 +6,43 @@ const StudyUiContext = createContext({
   studyActive: false,
   setStudyActive: () => {},
   endSessionCleanly: () => {},
+  registerLeaveHandlers: () => () => {},
 })
 
 export function StudyUiProvider({ children }) {
   const [studyActive, setStudyActive] = useState(false)
   const skipBlockRef = useRef(false)
+  const leaveHandlersRef = useRef({
+    saveAndLeave: null,
+    hasProgress: () => false,
+  })
 
   const endSessionCleanly = useCallback(() => {
     skipBlockRef.current = true
     setStudyActive(false)
   }, [])
 
+  const registerLeaveHandlers = useCallback((handlers) => {
+    leaveHandlersRef.current = {
+      saveAndLeave: handlers?.saveAndLeave || null,
+      hasProgress: handlers?.hasProgress || (() => false),
+    }
+    return () => {
+      leaveHandlersRef.current = {
+        saveAndLeave: null,
+        hasProgress: () => false,
+      }
+    }
+  }, [])
+
   const value = useMemo(
-    () => ({ studyActive, setStudyActive, endSessionCleanly }),
-    [studyActive, endSessionCleanly],
+    () => ({
+      studyActive,
+      setStudyActive,
+      endSessionCleanly,
+      registerLeaveHandlers,
+    }),
+    [studyActive, endSessionCleanly, registerLeaveHandlers],
   )
 
   return (
@@ -29,6 +52,7 @@ export function StudyUiProvider({ children }) {
         studyActive={studyActive}
         skipBlockRef={skipBlockRef}
         setStudyActive={setStudyActive}
+        leaveHandlersRef={leaveHandlersRef}
       />
     </StudyUiContext.Provider>
   )
@@ -38,7 +62,15 @@ export function useStudyUi() {
   return useContext(StudyUiContext)
 }
 
-function SessionLeaveGuard({ studyActive, skipBlockRef, setStudyActive }) {
+function SessionLeaveGuard({
+  studyActive,
+  skipBlockRef,
+  setStudyActive,
+  leaveHandlersRef,
+}) {
+  const [saving, setSaving] = useState(false)
+  const [canSave, setCanSave] = useState(false)
+
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (skipBlockRef.current) return false
     if (!studyActive) return false
@@ -62,32 +94,67 @@ function SessionLeaveGuard({ studyActive, skipBlockRef, setStudyActive }) {
     blocker.proceed?.()
   }, [blocker, skipBlockRef])
 
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      setCanSave(false)
+      setSaving(false)
+      return
+    }
+    const handlers = leaveHandlersRef.current
+    setCanSave(Boolean(handlers.saveAndLeave && handlers.hasProgress?.()))
+  }, [blocker.state, leaveHandlersRef])
+
   function stay() {
+    if (saving) return
     blocker.reset?.()
   }
 
-  function leave() {
+  function leaveWithoutSaving() {
+    if (saving) return
     skipBlockRef.current = true
     setStudyActive(false)
     blocker.proceed?.()
   }
 
+  async function saveAndLeave() {
+    const fn = leaveHandlersRef.current.saveAndLeave
+    if (!fn || saving) return
+    setSaving(true)
+    try {
+      skipBlockRef.current = true
+      setStudyActive(false)
+      blocker.reset?.()
+      await fn()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const open = blocker.state === 'blocked'
+
   return (
-    <Modal
-      open={blocker.state === 'blocked'}
-      title="Leave study session?"
-      onClose={stay}
-      closeOnBackdrop={false}
-    >
+    <Modal open={open} title="Leave study?" onClose={stay} closeOnBackdrop={false}>
       <p className="muted" style={{ marginTop: 0 }}>
-        Your current session progress will be lost if you leave now.
+        {canSave
+          ? 'Save ratings so far (opens results), or leave without saving.'
+          : 'Nothing rated yet. Leave this session?'}
       </p>
       <div className="action-stack">
-        <button type="button" className="btn" onClick={stay}>
+        <button type="button" className="btn btn-secondary" onClick={stay} disabled={saving}>
           Keep studying
         </button>
-        <button type="button" className="btn btn-danger" onClick={leave}>
-          Leave session
+        {canSave ? (
+          <button type="button" className="btn" onClick={saveAndLeave} disabled={saving}>
+            {saving ? 'Saving…' : 'Save & leave'}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={leaveWithoutSaving}
+          disabled={saving}
+        >
+          Leave without saving
         </button>
       </div>
     </Modal>

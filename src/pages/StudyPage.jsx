@@ -49,7 +49,7 @@ export function StudyPage() {
   const { deckId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { setStudyActive, endSessionCleanly } = useStudyUi()
+  const { setStudyActive, endSessionCleanly, registerLeaveHandlers } = useStudyUi()
   const [confirm, confirmDialog] = useConfirm()
   const restudyIds = location.state?.cardIds || location.state?.weakCardIds || null
 
@@ -222,16 +222,29 @@ export function StudyPage() {
     if (!sess) return
     setEndConfirmOpen(false)
     lockedRef.current = true
-    finishSessionAndGo({ ...sess, endedEarly: true }, queue)
+    return finishSessionAndGo({ ...sess, endedEarly: true }, queue)
   }
+
+  const endSessionEarlyRef = useRef(endSessionEarly)
+  endSessionEarlyRef.current = endSessionEarly
+
+  useEffect(() => {
+    if (!started) return undefined
+    return registerLeaveHandlers({
+      hasProgress: () => (sessionRef.current?.results?.length || 0) > 0,
+      saveAndLeave: () => endSessionEarlyRef.current(),
+    })
+  }, [started, registerLeaveHandlers])
 
   async function restartSession() {
     const cfg = restartConfigRef.current
     if (!cfg?.pool?.length) return
     const ok = await confirm({
       title: 'Restart session?',
-      message: 'Restart and discard this session’s ratings? Nothing will be saved.',
+      message:
+        'Discard all ratings from this session and start over. Nothing will be saved.',
       confirmLabel: 'Restart',
+      cancelLabel: 'Keep studying',
       danger: true,
     })
     if (!ok) return
@@ -342,6 +355,10 @@ export function StudyPage() {
           : RATINGS.AGAIN
         : null
       : null
+
+  const ratingHint = suggestedGrade
+    ? `Suggested: ${suggestedGrade === RATINGS.GOOD ? 'Good' : 'Again'} — confirm or change`
+    : ''
 
   useEffect(() => {
     if (!started || !session || !current || endConfirmOpen) return undefined
@@ -669,7 +686,7 @@ export function StudyPage() {
         closeOnBackdrop={false}
       >
         <p className="muted" style={{ marginTop: 0 }}>
-          You’ll save ratings so far and skip the remaining cards.
+          Save ratings so far, skip the rest, and open results.
         </p>
         <div className="action-stack">
           <button
@@ -679,8 +696,8 @@ export function StudyPage() {
           >
             Keep studying
           </button>
-          <button type="button" className="btn btn-danger" onClick={endSessionEarly}>
-            End session
+          <button type="button" className="btn" onClick={endSessionEarly}>
+            End & save
           </button>
         </div>
       </Modal>
@@ -709,7 +726,7 @@ export function StudyPage() {
           {mcqRevealed ? (
             <RatingBar
               suggestedRating={suggestedGrade}
-              hint="Confirm or change your rating"
+              hint={ratingHint}
               onRate={(rating) => advance(rating, false)}
             />
           ) : (
@@ -734,7 +751,7 @@ export function StudyPage() {
           {fillRevealed ? (
             <RatingBar
               suggestedRating={suggestedGrade}
-              hint="Confirm or change your rating"
+              hint={ratingHint}
               onRate={(rating) => advance(rating, false)}
             />
           ) : (
