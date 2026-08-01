@@ -1,3 +1,5 @@
+import { CardText } from './CardText.jsx'
+
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
 export function McqPrompt({
@@ -13,7 +15,7 @@ export function McqPrompt({
     <div className="mcq-stage">
       <div className="mcq-prompt-card">
         <span className="flash-label">Question</span>
-        <p className="flash-text">{front}</p>
+        <CardText className="flash-text">{front}</CardText>
       </div>
       <div className="mcq-choices" role="listbox" aria-label="Answer choices">
         {options.map((text, i) => {
@@ -35,7 +37,9 @@ export function McqPrompt({
               onClick={() => onSelect?.(i)}
             >
               <span className="mcq-letter">{LETTERS[i] || i + 1}</span>
-              <span className="mcq-choice-text">{text}</span>
+              <span className="mcq-choice-text">
+                <CardText>{text}</CardText>
+              </span>
             </button>
           )
         })}

@@ -137,7 +137,7 @@ export function HomePage() {
             id="new-deck"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Organic chemistry"
+            placeholder="e.g. React hooks"
             required
           />
         </div>
@@ -211,7 +211,10 @@ export function HomePage() {
         <div className="stage-transition" key={decks.length ? 'decks' : 'empty'}>
           {decks.length === 0 ? (
             <div className="panel empty">
-              <p>No decks yet. Create one or generate cards from notes.</p>
+              <p>
+                No decks yet. Create one for a library or topic, or generate cards from docs and
+                snippets.
+              </p>
               <div className="row" style={{ justifyContent: 'center' }}>
                 <Link className="btn" to="/notes">
                   Start from notes

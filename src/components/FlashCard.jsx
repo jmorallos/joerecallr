@@ -1,3 +1,5 @@
+import { CardText } from './CardText.jsx'
+
 export function FlashCard({ front, back, flipped, onFlip, disabled = false }) {
   return (
     <div className="flash-stage">
@@ -12,7 +14,7 @@ export function FlashCard({ front, back, flipped, onFlip, disabled = false }) {
       >
         <div className="flash-face front">
           <span className="flash-label">Front</span>
-          <p className="flash-text">{front}</p>
+          <CardText className="flash-text">{front}</CardText>
           {!flipped && (
             <p className="muted" style={{ marginTop: '1rem' }}>
               Tap to flip
@@ -21,7 +23,7 @@ export function FlashCard({ front, back, flipped, onFlip, disabled = false }) {
         </div>
         <div className="flash-face back">
           <span className="flash-label">Back</span>
-          <p className="flash-text">{back}</p>
+          <CardText className="flash-text">{back}</CardText>
           {flipped && (
             <p className="muted" style={{ marginTop: '1rem' }}>
               Tap to flip back

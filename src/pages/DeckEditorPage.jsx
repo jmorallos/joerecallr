@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
+import { CardText } from '../components/CardText.jsx'
 import { Modal } from '../components/Modal.jsx'
 import { OverflowMenu } from '../components/OverflowMenu.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
@@ -258,7 +259,7 @@ export function DeckEditorPage() {
                   </span>
                   <span className="tag">{formatDueLabel(srsMap[card.id]?.dueAt)}</span>
                 </div>
-                <h3>{card.front}</h3>
+                <CardText className="card-item-title">{card.front}</CardText>
                 {isMcq(card) ? (
                   <ol className="mcq-preview-list">
                     {(card.choices || []).map((choice, ci) => (
@@ -266,12 +267,12 @@ export function DeckEditorPage() {
                         key={`${card.id}-${ci}`}
                         className={ci === card.correctIndex ? 'mcq-preview-correct' : undefined}
                       >
-                        {choice}
+                        <CardText>{choice}</CardText>
                       </li>
                     ))}
                   </ol>
                 ) : (
-                  <p>{card.back}</p>
+                  <CardText className="card-item-back">{card.back}</CardText>
                 )}
                 {isFill(card) && (card.acceptedAnswers || []).length > 0 && (
                   <p className="field-hint" style={{ marginTop: '0.35rem' }}>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { BackButton } from '../components/BackButton.jsx'
+import { CardText } from '../components/CardText.jsx'
 import { getDeck, listCards } from '../storage/decks.js'
 import { getLatestSession, getSession } from '../storage/sessions.js'
 import { formatDuration } from '../utils/format.js'
@@ -251,8 +252,8 @@ export function ResultsPage() {
                 key={card.id}
                 className={`card-item${cardView === 'weak' ? ' weak' : ''}`}
               >
-                <h3>{card.front}</h3>
-                <p>{card.back}</p>
+                <CardText className="card-item-title">{card.front}</CardText>
+                <CardText className="card-item-back">{card.back}</CardText>
               </li>
             ))}
           </ul>

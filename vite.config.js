@@ -15,7 +15,7 @@ export default defineConfig({
         name: 'JiaRecallr',
         short_name: 'JiaRecallr',
         description:
-          'Local-first flashcards, MCQ, and fill-in study — decks, spaced repetition, and notes → cards.',
+          'Local-first spaced recall for developers — flashcards, MCQ, and fill-in from docs and snippets.',
         theme_color: '#0d7a6f',
         background_color: '#e8eef2',
         display: 'standalone',

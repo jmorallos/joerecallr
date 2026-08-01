@@ -1,11 +1,11 @@
 # JiaRecallr
 
-Local-first flashcard and multiple-choice study app. Decks, cards, and spaced-repetition schedules stay in your browser (IndexedDB). There is no account and no in-app LLM — you copy a prompt out and paste JSON back.
+Local-first spaced recall for developers. Decks, cards, and schedules stay in your browser (IndexedDB). There is no account and no in-app LLM — you copy a prompt out and paste JSON back.
 
 ## Features
 
-- **Decks & cards** — flashcards, 4-choice MCQs, and fill-in-the-blank (typed answers + optional aliases), tags, rename/edit/delete
-- **Notes → cards** — paste or import `.txt` / `.md` / `.docx` / `.pdf`, pick coverage and answer style (**Explain** vs **Name it**), copy the prompt to your LLM, parse the reply, edit drafts, save
+- **Decks & cards** — flashcards, 4-choice MCQs, and fill-in (typed answers + optional aliases), tags, rename/edit/delete; code fences and inline `code` render in monospace
+- **Notes → cards** — paste or import `.txt` / `.md` / `.docx` / `.pdf` (docs, READMEs, RFCs, snippets), pick coverage and answer style (**Explain** / **Name it** / **Predict**), copy the prompt to your LLM, parse the reply, edit drafts, save
 - **Study** — Pressure (countdown) or Pacing; filter Mixed / Flashcards / MCQ / Fill-in; Again/Hard/Good (+ Skip); keyboard shortcuts (1–3 / Space to flip)
 - **SRS** — SM-2 from Again / Hard / Good (Again & Hard mark weak cards)
 - **Stats** — session history per deck; clear history or reset SRS separately

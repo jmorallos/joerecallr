@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getFillAnswerList } from '../core/models.js'
+import { CardText } from './CardText.jsx'
 
 export function FillPrompt({
   front,
@@ -30,7 +31,7 @@ export function FillPrompt({
     <div className="fill-stage">
       <div className="mcq-prompt-card">
         <span className="flash-label">Fill in</span>
-        <p className="flash-text">{front}</p>
+        <CardText className="flash-text">{front}</CardText>
       </div>
 
       <form
@@ -73,7 +74,7 @@ export function FillPrompt({
           </p>
           <div className="fill-reveal">
             <span className="flash-label">Answer</span>
-            <p className="fill-reveal-text">{answers[0] || '—'}</p>
+            <CardText className="fill-reveal-text">{answers[0] || '—'}</CardText>
             {answers.length > 1 && (
               <p className="field-hint">Also accepted: {answers.slice(1).join(' · ')}</p>
             )}

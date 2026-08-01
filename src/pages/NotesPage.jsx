@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { CardText } from '../components/CardText.jsx'
 import { SaveDeckModal } from '../components/SaveDeckModal.jsx'
 import { ScrollToTopButton } from '../components/ScrollToTopButton.jsx'
 import {
@@ -268,7 +269,7 @@ export function NotesPage() {
           <span className="field-label" id="answer-style-label">
             Answer style
           </span>
-          <div className="choice-grid" role="radiogroup" aria-labelledby="answer-style-label">
+          <div className="choice-grid choice-grid-3" role="radiogroup" aria-labelledby="answer-style-label">
             <button
               type="button"
               role="radio"
@@ -287,11 +288,22 @@ export function NotesPage() {
             >
               Name it
             </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={answerStyle === ANSWER_STYLES.PREDICT}
+              className={`choice-chip${answerStyle === ANSWER_STYLES.PREDICT ? ' active' : ''}`}
+              onClick={() => setAnswerStyle(ANSWER_STYLES.PREDICT)}
+            >
+              Predict
+            </button>
           </div>
           <p className="field-hint">
             {answerStyle === ANSWER_STYLES.NAME
-              ? 'Short answers: terms, names, dates, formulas — not explanations.'
-              : 'Understanding prompts: what / why / how with concise explanations.'}
+              ? 'Short answers: APIs, types, flags, commands — not explanations.'
+              : answerStyle === ANSWER_STYLES.PREDICT
+                ? 'Show a snippet or call; answer what it returns, throws, or does.'
+                : 'Understanding prompts: what / why / how / tradeoffs with concise explanations.'}
           </p>
         </div>
 
@@ -301,7 +313,7 @@ export function NotesPage() {
             id="topic"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="e.g. Cell respiration"
+            placeholder="e.g. React hooks, Postgres indexes"
           />
         </div>
 
@@ -343,9 +355,12 @@ export function NotesPage() {
             <summary className="notes-tips-title">Tips for better cards</summary>
             <ul>
               <li>
-                Don’t paste a whole PDF book — copy only the chapter or section you need.
+                Don’t paste a whole book or huge PDF — copy one API section, README chunk, or
+                snippet set.
               </li>
-              <li>One topic per run; set Topic so Study can filter later.</li>
+              <li>
+                One library or topic per run; set Topic (and tags) so Study can filter later.
+              </li>
               <li>
                 If Claude builds a quiz UI, reply: “Output the same cards as a raw JSON array
                 only.”
@@ -383,7 +398,7 @@ export function NotesPage() {
             id="notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Paste, type, or import study notes…"
+            placeholder="Paste docs, a README section, RFC notes, or a snippet…"
           />
         </div>
 
@@ -484,9 +499,9 @@ export function NotesPage() {
                 <details>
                   <summary className="draft-preview-summary">
                     <span className="tag">{draftTypeLabel(card.type)}</span>
-                    <span className="draft-preview-front">
+                    <CardText className="draft-preview-front">
                       {card.front || '(empty front)'}
-                    </span>
+                    </CardText>
                   </summary>
                   <div className="draft-preview-body stack">
                     <div className="field">
