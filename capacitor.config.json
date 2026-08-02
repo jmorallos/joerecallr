@@ -10,8 +10,8 @@
   },
   "plugins": {
     "StatusBar": {
-      "style": "LIGHT",
-      "backgroundColor": "#e8eef2"
+      "style": "DARK",
+      "backgroundColor": "#070b10"
     }
   }
 }

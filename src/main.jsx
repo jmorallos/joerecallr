@@ -10,8 +10,8 @@ import './styles/global.css'
 async function initNativeShell() {
   if (!Capacitor.isNativePlatform()) return
   try {
-    await StatusBar.setStyle({ style: Style.Light })
-    await StatusBar.setBackgroundColor({ color: '#e8eef2' })
+    await StatusBar.setStyle({ style: Style.Dark })
+    await StatusBar.setBackgroundColor({ color: '#070b10' })
   } catch {
     /* StatusBar may be unavailable on some devices */
   }

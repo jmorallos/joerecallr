@@ -16,8 +16,8 @@ export default defineConfig({
         short_name: 'JoeRecallr',
         description:
           'Local-first spaced recall for developers — flashcards, MCQ, and fill-in from docs and snippets.',
-        theme_color: '#0d7a6f',
-        background_color: '#e8eef2',
+        theme_color: '#070b10',
+        background_color: '#070b10',
         display: 'standalone',
         start_url: '/',
         icons: [
