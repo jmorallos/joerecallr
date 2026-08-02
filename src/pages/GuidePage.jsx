@@ -9,7 +9,7 @@ const STEPS = [
   },
   {
     title: 'Tip for AI replies',
-    body: 'Ask the model for a JSON array only — not an interactive quiz or Artifact. If Claude builds a UI, reply: “Output the same cards as a raw JSON array only.” Snippets inside cards can use markdown fences; the outer reply must stay raw JSON. If ChatGPT leaves raw quotes inside answers, JiaRecallr tries to repair them. Gemini often returns cleaner JSON.',
+    body: 'Ask the model for a JSON array only — not an interactive quiz or Artifact. If Claude builds a UI, reply: “Output the same cards as a raw JSON array only.” Snippets inside cards can use markdown fences; the outer reply must stay raw JSON. If ChatGPT leaves raw quotes inside answers, JoeRecallr tries to repair them. Gemini often returns cleaner JSON.',
   },
   {
     title: 'Study setup',

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">JiaRecallr</string>
-    <string name="title_activity_main">JiaRecallr</string>
-    <string name="package_name">com.jiarecallr.app</string>
-    <string name="custom_url_scheme">com.jiarecallr.app</string>
+    <string name="app_name">JoeRecallr</string>
+    <string name="title_activity_main">JoeRecallr</string>
+    <string name="package_name">com.joerecallr.app</string>
+    <string name="custom_url_scheme">com.joerecallr.app</string>
 </resources>

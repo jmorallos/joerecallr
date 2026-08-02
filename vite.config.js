@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons.svg', 'pwa-192.png', 'pwa-512.png'],
       manifest: {
-        name: 'JiaRecallr',
-        short_name: 'JiaRecallr',
+        name: 'JoeRecallr',
+        short_name: 'JoeRecallr',
         description:
           'Local-first spaced recall for developers — flashcards, MCQ, and fill-in from docs and snippets.',
         theme_color: '#0d7a6f',
@@ -51,7 +51,7 @@ export default defineConfig({
             urlPattern: /extractText|pdf\.worker/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'jiarecallr-extractors',
+              cacheName: 'joerecallr-extractors',
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 30,

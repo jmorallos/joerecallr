@@ -1,5 +1,5 @@
 {
-  "name": "jiarecallr",
+  "name": "joerecallr",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "cap:sync": "vite build --base=./ && npx cap sync android",
     "android:open": "npx cap open android",
-    "android:apk": "npm run cap:sync && cd android && .\\gradlew.bat assembleDebug && cd .. && node -e \"require('fs').mkdirSync('releases',{recursive:true}); require('fs').copyFileSync('android/app/build/outputs/apk/debug/app-debug.apk','releases/JiaRecallr-debug.apk'); console.log('APK -> releases/JiaRecallr-debug.apk')\""
+    "android:apk": "npm run cap:sync && cd android && .\\gradlew.bat assembleDebug && cd .. && node -e \"require('fs').mkdirSync('releases',{recursive:true}); require('fs').copyFileSync('android/app/build/outputs/apk/debug/app-debug.apk','releases/JoeRecallr-debug.apk'); console.log('APK -> releases/JoeRecallr-debug.apk')\""
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",

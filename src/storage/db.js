@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 
-export const db = new Dexie('jiarecallr')
+export const db = new Dexie('joerecallr')
 
 db.version(1).stores({
   decks: 'id, updatedAt, name',

@@ -85,7 +85,7 @@ export async function exportDeckBundle(deckId, { includeSrs = true } = {}) {
   const cards = await listCards(deckId)
   const srsMap = includeSrs ? await getSrsMap(cards.map((c) => c.id)) : {}
   return {
-    app: 'jiarecallr',
+    app: 'joerecallr',
     version: EXPORT_VERSION,
     kind: 'deck',
     exportedAt: Date.now(),
@@ -126,7 +126,7 @@ export async function exportLibraryBundle({
     outDecks.push(entry)
   }
   return {
-    app: 'jiarecallr',
+    app: 'joerecallr',
     version: EXPORT_VERSION,
     kind: 'library',
     exportedAt: Date.now(),
@@ -143,8 +143,8 @@ export function downloadDeckJson(bundle, filename) {
   a.href = url
   const fallback =
     bundle.kind === 'library'
-      ? 'jiarecallr-library.json'
-      : `${slugify(bundle.deck?.name || 'deck')}.jiarecallr.json`
+      ? 'joerecallr-library.json'
+      : `${slugify(bundle.deck?.name || 'deck')}.joerecallr.json`
   a.download = filename || fallback
   a.click()
   URL.revokeObjectURL(url)
@@ -153,8 +153,9 @@ export function downloadDeckJson(bundle, filename) {
 function parseBackupJson(raw) {
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw
   if (!data || typeof data !== 'object') throw new Error('Invalid backup file.')
-  if (data.app && data.app !== 'jiarecallr') {
-    throw new Error('This file is not a JiaRecallr deck backup.')
+  // Accept legacy JiaRecallr exports during rename.
+  if (data.app && data.app !== 'joerecallr' && data.app !== 'jiarecallr') {
+    throw new Error('This file is not a JoeRecallr deck backup.')
   }
   return data
 }

@@ -58,7 +58,7 @@ export function Layout({ children }) {
             )
           ) : (
             <Link className="brand" to="/">
-              JiaRecallr
+              JoeRecallr
             </Link>
           )}
           <nav className="nav-links nav-links-top" aria-label="Main">

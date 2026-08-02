@@ -1,4 +1,4 @@
-# JiaRecallr
+# JoeRecallr
 
 Local-first spaced recall for developers. Decks, cards, and schedules stay in your browser (IndexedDB). There is no account and no in-app LLM — you copy a prompt out and paste JSON back.
 
@@ -27,7 +27,7 @@ npm run preview
 
 ## Data
 
-Everything is stored locally in IndexedDB (`jiarecallr`). Export decks if you clear site data or switch browsers. Deleting a deck removes its cards, SRS rows, and session history.
+Everything is stored locally in IndexedDB (`joerecallr`). Export decks if you clear site data or switch browsers. Deleting a deck removes its cards, SRS rows, and session history.
 
 ## Android APK (Capacitor)
 
@@ -41,7 +41,7 @@ npm run android:apk
 Output:
 
 - `android/app/build/outputs/apk/debug/app-debug.apk`
-- `releases/JiaRecallr-debug.apk` (copied after a successful `android:apk`)
+- `releases/JoeRecallr-debug.apk` (copied after a successful `android:apk`)
 
 Open in Android Studio:
 
@@ -52,6 +52,6 @@ npm run android:open
 
 Sideload the debug APK on a device/emulator (enable Install unknown apps). For Play Store you’ll need a signed release build.
 
-App id: `com.jiarecallr.app`
+App id: `com.joerecallr.app`
 
 Domain logic stays in `src/core` and storage in `src/storage` so a fuller native UI can reuse them later.

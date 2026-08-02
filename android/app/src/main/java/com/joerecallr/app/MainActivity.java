@@ -1,4 +1,4 @@
-package com.jiarecallr.app;
+package com.joerecallr.app;
 
 import com.getcapacitor.BridgeActivity;
 
